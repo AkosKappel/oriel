@@ -9,6 +9,8 @@ One calm place for the everyday things you don't want to forget: notes, shopping
 
 **Status:** in active development, self-hosted on a home server. Notes, lists and tasks work fully offline in a local SQLite database, and the app installs as a PWA. An optional account adds sync between devices and spaces shared with others.
 
+**Case study:** [akoskappel.dev/projects/oriel](https://akoskappel.dev/projects/oriel)
+
 <p>
   <img src="docs/screenshots/mobile-home.png" alt="Home on a phone: a pinned grocery list, tasks with due days and priorities, and the capture field at the bottom" width="260">
   <img src="docs/screenshots/mobile-list.png" alt="A grocery list on a phone with open and checked entries" width="260">
