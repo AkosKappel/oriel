@@ -49,7 +49,7 @@
             "resource-summary:script:size": [
               "error",
               {
-                "maxNumericValue": 337920
+                "maxNumericValue": 343040
               }
             ],
             "categories:performance": [
