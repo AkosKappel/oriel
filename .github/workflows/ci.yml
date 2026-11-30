@@ -164,6 +164,8 @@ jobs:
           tags: oriel:scan
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          # A cached runtime stage would keep an old apt upgrade and fail the scan on newly fixed CVEs.
+          no-cache-filters: runtime
       # Fails on fixable high or critical vulnerabilities; scans never run on the home server.
       # Pinned to a commit: this action's tags were hijacked in a 2026 supply-chain attack.
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0

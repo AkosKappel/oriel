@@ -12,7 +12,7 @@ RUN pnpm build \
     && mkdir -p /migrate/node_modules \
     && cp -rL node_modules/drizzle-orm node_modules/postgres /migrate/node_modules/
 
-FROM node:24-slim
+FROM node:24-slim AS runtime
 # Security patches newer than the base image, and no package managers at runtime: the app never
 # installs anything, and npm and corepack carry their own dependencies for scanners to flag.
 RUN apt-get update \
