@@ -1,14 +1,8 @@
 import { ScanBarcode } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import {
-  Button,
-  Dialog,
-  DialogTrigger,
-  Heading,
-  Modal,
-  ModalOverlay,
-} from 'react-aria-components'
+import { Button, DialogTrigger } from 'react-aria-components'
 import { toast } from 'sonner'
+import { Sheet } from '#/components/ui/sheet'
 import { useOnline } from '#/lib/online'
 import { lookupProduct } from '#/lib/products'
 import { m } from '#/paraglide/messages.js'
@@ -54,39 +48,29 @@ export function ScanButton({
       >
         <ScanBarcode aria-hidden className="size-4" />
       </Button>
-      <ModalOverlay
-        isDismissable
-        className="fixed inset-0 z-50 grid place-items-end bg-foreground/20 p-4 sm:place-items-center"
-      >
-        <Modal className="w-full max-w-sm rounded-md bg-background p-6 shadow-lg">
-          <Dialog className="flex flex-col gap-3 outline-none">
-            {({ close }) => (
-              <>
-                <Heading slot="title" className="font-serif text-2xl">
-                  {m.scan()}
-                </Heading>
-                <Camera
-                  Detector={Detector}
-                  onCode={(code) => {
-                    close()
-                    void found(code)
-                  }}
-                  onError={(message) => {
-                    close()
-                    toast(message)
-                  }}
-                />
-                <Button
-                  onPress={close}
-                  className="self-end rounded-sm py-2 text-sm text-muted-foreground hover:text-foreground data-focus-visible:outline-2"
-                >
-                  {m.cancel()}
-                </Button>
-              </>
-            )}
-          </Dialog>
-        </Modal>
-      </ModalOverlay>
+      <Sheet title={m.scan()}>
+        {(close) => (
+          <>
+            <Camera
+              Detector={Detector}
+              onCode={(code) => {
+                close()
+                void found(code)
+              }}
+              onError={(message) => {
+                close()
+                toast(message)
+              }}
+            />
+            <Button
+              onPress={close}
+              className="self-end rounded-sm py-2 text-sm text-muted-foreground hover:text-foreground data-focus-visible:outline-2"
+            >
+              {m.cancel()}
+            </Button>
+          </>
+        )}
+      </Sheet>
     </DialogTrigger>
   )
 }

@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { Button, Form } from 'react-aria-components'
 import { toast } from 'sonner'
 import { SubPage } from '#/components/sub-page'
+import { FormError } from '#/components/ui/form-error'
 import { TextField } from '#/components/ui/text-field'
 import { authErrorMessage } from '#/lib/account'
 import { authClient } from '#/lib/auth-client'
@@ -99,11 +100,7 @@ function RequestLink({ expired }: { expired: boolean }) {
             autoComplete="email"
             isRequired
           />
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
+          <FormError message={error} />
           <Button type="submit" isPending={busy} className={submitClass}>
             {m.reset_send()}
           </Button>
@@ -182,11 +179,7 @@ function ChooseNewPassword({ token }: { token: string }) {
           minLength={10}
           isRequired
         />
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
+        <FormError message={error} />
         <Button type="submit" isPending={busy} className={submitClass}>
           {m.reset_change()}
         </Button>

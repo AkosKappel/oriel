@@ -1,17 +1,10 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { type FormEvent, useCallback, useEffect, useState } from 'react'
-import {
-  Button,
-  Dialog,
-  DialogTrigger,
-  Form,
-  Heading,
-  Modal,
-  ModalOverlay,
-} from 'react-aria-components'
+import { Button, DialogTrigger, Form } from 'react-aria-components'
 import { toast } from 'sonner'
 import { SubPage } from '#/components/sub-page'
 import { ChoiceGroup } from '#/components/ui/choice-group'
+import { Sheet } from '#/components/ui/sheet'
 import { TextField } from '#/components/ui/text-field'
 import type { Member, MemberRole } from '#/data/schema'
 import { useAccount } from '#/lib/account'
@@ -451,49 +444,38 @@ function Leave({
       <Button className={`${textButton} w-fit hover:text-destructive`}>
         {deleting ? m.space_delete() : m.space_leave()}
       </Button>
-      <ModalOverlay
-        isDismissable
-        className="fixed inset-0 z-50 grid place-items-end bg-foreground/20 p-4 sm:place-items-center"
+      <Sheet
+        role="alertdialog"
+        title={
+          deleting
+            ? m.space_delete_title({ space: space.name })
+            : m.space_leave_title({ space: space.name })
+        }
       >
-        <Modal className="w-full max-w-sm rounded-md bg-background p-6 shadow-lg">
-          <Dialog
-            role="alertdialog"
-            className="flex flex-col gap-3 outline-none"
-          >
-            {({ close }) => (
-              <>
-                <Heading slot="title" className="font-serif text-2xl">
-                  {deleting
-                    ? m.space_delete_title({ space: space.name })
-                    : m.space_leave_title({ space: space.name })}
-                </Heading>
-                <p className="text-sm text-muted-foreground">
-                  {deleting
-                    ? m.space_delete_explain()
-                    : m.space_leave_explain()}
-                </p>
-                <div className="mt-2 flex justify-end gap-2">
-                  <Button
-                    onPress={close}
-                    autoFocus
-                    className={`${textButton} px-4`}
-                  >
-                    {m.cancel()}
-                  </Button>
-                  <Button
-                    onPress={() => void confirm(close)}
-                    className="h-11 rounded-sm bg-destructive px-4 text-sm text-background data-focus-visible:outline-2"
-                  >
-                    {deleting
-                      ? m.space_delete_button()
-                      : m.space_leave_button()}
-                  </Button>
-                </div>
-              </>
-            )}
-          </Dialog>
-        </Modal>
-      </ModalOverlay>
+        {(close) => (
+          <>
+            <p className="text-sm text-muted-foreground">
+              {deleting ? m.space_delete_explain() : m.space_leave_explain()}
+            </p>
+            <div className="mt-2 flex justify-end gap-2">
+              <Button
+                onPress={close}
+                autoFocus
+                className={`${textButton} px-4`}
+              >
+                {m.cancel()}
+              </Button>
+              <Button
+                onPress={() => void confirm(close)}
+                isPending={busy}
+                className="h-11 rounded-sm bg-destructive px-4 text-sm text-background data-focus-visible:outline-2 data-pending:opacity-60"
+              >
+                {deleting ? m.space_delete_button() : m.space_leave_button()}
+              </Button>
+            </div>
+          </>
+        )}
+      </Sheet>
     </DialogTrigger>
   )
 }

@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { Button, Form } from 'react-aria-components'
 import { toast } from 'sonner'
 import { SubPage } from '#/components/sub-page'
+import { FormError } from '#/components/ui/form-error'
 import { TextField } from '#/components/ui/text-field'
 import {
   authErrorMessage,
@@ -198,11 +199,7 @@ function SignIn() {
           minLength={creating ? 10 : undefined}
           isRequired
         />
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
+        <FormError message={error} />
         <Button
           type="submit"
           isPending={busy}

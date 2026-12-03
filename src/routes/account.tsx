@@ -4,19 +4,14 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from 'react'
-import {
-  Button,
-  Dialog,
-  DialogTrigger,
-  Form,
-  Heading,
-  Modal,
-  ModalOverlay,
-} from 'react-aria-components'
+import { Button, DialogTrigger, Form } from 'react-aria-components'
 import { toast } from 'sonner'
 import { SubPage } from '#/components/sub-page'
+import { FormError } from '#/components/ui/form-error'
+import { Sheet } from '#/components/ui/sheet'
 import { TextField } from '#/components/ui/text-field'
 import {
   authErrorMessage,
@@ -401,53 +396,39 @@ function FormDialog({
       >
         {label}
       </Button>
-      <ModalOverlay
-        isDismissable
-        className="fixed inset-0 z-50 grid place-items-end bg-foreground/20 p-4 sm:place-items-center"
-      >
-        <Modal className="w-full max-w-sm rounded-md bg-background p-6 shadow-lg">
-          <Dialog className="flex flex-col gap-3 outline-none">
-            {({ close }) => (
-              <Form
-                onSubmit={(event) => void onSubmit(event, close)}
-                validationBehavior="native"
-                className="flex flex-col gap-4"
-              >
-                <Heading slot="title" className="font-serif text-2xl">
-                  {title}
-                </Heading>
-                {children}
-                {error && (
-                  <p role="alert" className="text-sm text-destructive">
-                    {error}
-                  </p>
-                )}
-                {!online && (
-                  <p className="text-sm text-muted-foreground">
-                    {m.acct_needs_connection()}
-                  </p>
-                )}
-                <div className="mt-2 flex justify-end gap-2">
-                  <Button
-                    onPress={close}
-                    className={`${quietButton} text-muted-foreground hover:text-foreground`}
-                  >
-                    {m.cancel()}
-                  </Button>
-                  <Button
-                    type="submit"
-                    isPending={busy}
-                    isDisabled={!online}
-                    className={`${quietButton} bg-foreground text-background data-disabled:opacity-60 data-pending:opacity-60`}
-                  >
-                    {submitLabel}
-                  </Button>
-                </div>
-              </Form>
+      <Sheet title={title}>
+        {(close) => (
+          <Form
+            onSubmit={(event) => void onSubmit(event, close)}
+            validationBehavior="native"
+            className="flex flex-col gap-4"
+          >
+            {children}
+            <FormError message={error} />
+            {!online && (
+              <p className="text-sm text-muted-foreground">
+                {m.acct_needs_connection()}
+              </p>
             )}
-          </Dialog>
-        </Modal>
-      </ModalOverlay>
+            <div className="mt-2 flex justify-end gap-2">
+              <Button
+                onPress={close}
+                className={`${quietButton} text-muted-foreground hover:text-foreground`}
+              >
+                {m.cancel()}
+              </Button>
+              <Button
+                type="submit"
+                isPending={busy}
+                isDisabled={!online}
+                className={`${quietButton} bg-foreground text-background data-disabled:opacity-60 data-pending:opacity-60`}
+              >
+                {submitLabel}
+              </Button>
+            </div>
+          </Form>
+        )}
+      </Sheet>
     </DialogTrigger>
   )
 }
@@ -542,51 +523,34 @@ function SignOut({ pending }: { pending: number }) {
       >
         {m.acct_sign_out()}
       </Button>
-      <ModalOverlay
-        isDismissable
-        className="fixed inset-0 z-50 grid place-items-end bg-foreground/20 p-4 sm:place-items-center"
-      >
-        <Modal className="w-full max-w-sm rounded-md bg-background p-6 shadow-lg">
-          <Dialog
-            role="alertdialog"
-            className="flex flex-col gap-3 outline-none"
-          >
-            {({ close }) => (
-              <>
-                <Heading slot="title" className="font-serif text-2xl">
-                  {m.acct_sign_out_title()}
-                </Heading>
-                <p className="text-sm text-muted-foreground">
-                  {pending > 0
-                    ? m.acct_sign_out_pending({ count: pending })
-                    : m.acct_sign_out_saved()}
-                </p>
-                {error && (
-                  <p role="alert" className="text-sm text-destructive">
-                    {error}
-                  </p>
-                )}
-                <div className="mt-2 flex justify-end gap-2">
-                  <Button
-                    onPress={close}
-                    autoFocus
-                    className={`${quietButton} text-muted-foreground hover:text-foreground`}
-                  >
-                    {m.cancel()}
-                  </Button>
-                  <Button
-                    onPress={() => void confirm(close)}
-                    isPending={busy}
-                    className={`${quietButton} bg-foreground text-background data-pending:opacity-60`}
-                  >
-                    {m.acct_sign_out()}
-                  </Button>
-                </div>
-              </>
-            )}
-          </Dialog>
-        </Modal>
-      </ModalOverlay>
+      <Sheet role="alertdialog" title={m.acct_sign_out_title()}>
+        {(close) => (
+          <>
+            <p className="text-sm text-muted-foreground">
+              {pending > 0
+                ? m.acct_sign_out_pending({ count: pending })
+                : m.acct_sign_out_saved()}
+            </p>
+            <FormError message={error} />
+            <div className="mt-2 flex justify-end gap-2">
+              <Button
+                onPress={close}
+                autoFocus
+                className={`${quietButton} text-muted-foreground hover:text-foreground`}
+              >
+                {m.cancel()}
+              </Button>
+              <Button
+                onPress={() => void confirm(close)}
+                isPending={busy}
+                className={`${quietButton} bg-foreground text-background data-pending:opacity-60`}
+              >
+                {m.acct_sign_out()}
+              </Button>
+            </div>
+          </>
+        )}
+      </Sheet>
     </DialogTrigger>
   )
 }
@@ -623,72 +587,55 @@ function DeleteAccount() {
       >
         {m.acct_delete()}
       </Button>
-      <ModalOverlay
-        isDismissable
-        className="fixed inset-0 z-50 grid place-items-end bg-foreground/20 p-4 sm:place-items-center"
-      >
-        <Modal className="w-full max-w-sm rounded-md bg-background p-6 shadow-lg">
-          <Dialog
-            role="alertdialog"
-            className="flex flex-col gap-3 outline-none"
+      <Sheet role="alertdialog" title={m.acct_delete_title()}>
+        {(close) => (
+          <Form
+            onSubmit={(event) => void confirm(event)}
+            className="flex flex-col gap-3"
           >
-            {({ close }) => (
-              <Form
-                onSubmit={(event) => void confirm(event)}
-                className="flex flex-col gap-3"
+            <p className="text-sm text-muted-foreground">
+              {m.acct_delete_explain()}{' '}
+              <Link
+                to="/settings"
+                className="text-foreground underline underline-offset-4"
               >
-                <Heading slot="title" className="font-serif text-2xl">
-                  {m.acct_delete_title()}
-                </Heading>
-                <p className="text-sm text-muted-foreground">
-                  {m.acct_delete_explain()}{' '}
-                  <Link
-                    to="/settings"
-                    className="text-foreground underline underline-offset-4"
-                  >
-                    {m.acct_delete_settings_link()}
-                  </Link>
-                  {m.acct_delete_explain_end()}
-                </p>
-                <TextField
-                  label={m.signin_password()}
-                  name="password"
-                  type="password"
-                  autoComplete="current-password"
-                  isRequired
-                />
-                {error && (
-                  <p role="alert" className="text-sm text-destructive">
-                    {error}
-                  </p>
-                )}
-                {!online && (
-                  <p className="text-sm text-muted-foreground">
-                    {m.acct_delete_needs_connection()}
-                  </p>
-                )}
-                <div className="mt-2 flex justify-end gap-2">
-                  <Button
-                    onPress={close}
-                    autoFocus
-                    className={`${quietButton} text-muted-foreground hover:text-foreground`}
-                  >
-                    {m.cancel()}
-                  </Button>
-                  <Button
-                    type="submit"
-                    isPending={busy}
-                    isDisabled={!online}
-                    className={`${quietButton} bg-destructive text-background data-disabled:opacity-60 data-pending:opacity-60`}
-                  >
-                    {m.acct_delete_for_good()}
-                  </Button>
-                </div>
-              </Form>
+                {m.acct_delete_settings_link()}
+              </Link>
+              {m.acct_delete_explain_end()}
+            </p>
+            <TextField
+              label={m.signin_password()}
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              isRequired
+            />
+            <FormError message={error} />
+            {!online && (
+              <p className="text-sm text-muted-foreground">
+                {m.acct_delete_needs_connection()}
+              </p>
             )}
-          </Dialog>
-        </Modal>
-      </ModalOverlay>
+            <div className="mt-2 flex justify-end gap-2">
+              <Button
+                onPress={close}
+                autoFocus
+                className={`${quietButton} text-muted-foreground hover:text-foreground`}
+              >
+                {m.cancel()}
+              </Button>
+              <Button
+                type="submit"
+                isPending={busy}
+                isDisabled={!online}
+                className={`${quietButton} bg-destructive text-background data-disabled:opacity-60 data-pending:opacity-60`}
+              >
+                {m.acct_delete_for_good()}
+              </Button>
+            </div>
+          </Form>
+        )}
+      </Sheet>
     </DialogTrigger>
   )
 }

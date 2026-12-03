@@ -1,12 +1,6 @@
 import { useEffect, useState } from 'react'
-import {
-  Button,
-  Dialog,
-  DialogTrigger,
-  Heading,
-  Modal,
-  ModalOverlay,
-} from 'react-aria-components'
+import { Button, DialogTrigger } from 'react-aria-components'
+import { Sheet } from '#/components/ui/sheet'
 import { formatDateTime } from '#/lib/dates'
 import { m } from '#/paraglide/messages.js'
 import { listVersions } from '#/server/history-functions'
@@ -39,35 +33,25 @@ export function NoteHistory({
       <Button className={`-ml-2 block px-2 ${textButton} print:hidden`}>
         {m.history()}
       </Button>
-      <ModalOverlay
-        isDismissable
-        className="fixed inset-0 z-50 grid place-items-end bg-foreground/20 p-4 sm:place-items-center"
-      >
-        <Modal className="max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-md bg-background p-6 shadow-lg">
-          <Dialog className="flex flex-col gap-4 outline-none">
-            {({ close }) => (
-              <>
-                <Heading slot="title" className="font-serif text-2xl">
-                  {m.history_title()}
-                </Heading>
-                <Versions
-                  itemId={itemId}
-                  currentBody={currentBody}
-                  canRestore={canRestore}
-                  nameOf={nameOf}
-                  onRestore={(body) => {
-                    close()
-                    onRestore(body)
-                  }}
-                />
-                <Button onPress={close} className={`self-end ${textButton}`}>
-                  {m.close()}
-                </Button>
-              </>
-            )}
-          </Dialog>
-        </Modal>
-      </ModalOverlay>
+      <Sheet title={m.history_title()} wide>
+        {(close) => (
+          <>
+            <Versions
+              itemId={itemId}
+              currentBody={currentBody}
+              canRestore={canRestore}
+              nameOf={nameOf}
+              onRestore={(body) => {
+                close()
+                onRestore(body)
+              }}
+            />
+            <Button onPress={close} className={`self-end ${textButton}`}>
+              {m.close()}
+            </Button>
+          </>
+        )}
+      </Sheet>
     </DialogTrigger>
   )
 }
