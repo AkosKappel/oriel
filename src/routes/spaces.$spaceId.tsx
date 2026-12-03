@@ -228,10 +228,22 @@ function Invites({ spaceId }: { spaceId: string }) {
   const [sentTo, setSentTo] = useState<string | null>(null)
   const [open, setOpen] = useState<OpenInvite[]>([])
 
-  const refresh = useCallback(() => {
-    listInvites({ data: { spaceId } }).then(setOpen, () => setOpen([]))
-  }, [spaceId])
-  useEffect(refresh, [refresh])
+  const load = useCallback(
+    () => listInvites({ data: { spaceId } }).catch((): OpenInvite[] => []),
+    [spaceId],
+  )
+  const refresh = () => void load().then(setOpen)
+  // The page stays mounted from one space to the next, so an answer for the previous space is dropped.
+  useEffect(() => {
+    let current = true
+    setOpen([])
+    load().then((invites) => {
+      if (current) setOpen(invites)
+    })
+    return () => {
+      current = false
+    }
+  }, [load])
 
   async function create(event: FormEvent) {
     event.preventDefault()
@@ -352,10 +364,15 @@ function RecentChanges({ spaceId }: { spaceId: string }) {
   const [sentences, setSentences] = useState<ActivitySentence[] | 'offline'>()
 
   useEffect(() => {
+    let current = true
+    setSentences(undefined)
     listActivity({ data: { spaceId } }).then(
-      (lines) => setSentences(describeActivity(lines)),
-      () => setSentences('offline'),
+      (lines) => current && setSentences(describeActivity(lines)),
+      () => current && setSentences('offline'),
     )
+    return () => {
+      current = false
+    }
   }, [spaceId])
 
   if (sentences === undefined) return null
@@ -407,8 +424,10 @@ function Leave({
   const account = useAccount()
   const navigate = useNavigate()
   const deleting = action === 'delete'
+  const [busy, setBusy] = useState(false)
 
   async function confirm(close: () => void) {
+    setBusy(true)
     const left = await attempt(
       () =>
         deleting
@@ -420,6 +439,7 @@ function Leave({
         ? m.space_deleted({ space: space.name })
         : m.space_left({ space: space.name }),
     )
+    setBusy(false)
     if (left) {
       close()
       await navigate({ to: '/spaces' })
