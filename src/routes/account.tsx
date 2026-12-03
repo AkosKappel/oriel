@@ -457,7 +457,7 @@ function ChangeName({ name }: { name: string }) {
     <FormDialog
       label={m.acct_change_name()}
       title={m.acct_change_name_title()}
-      submitLabel="Save"
+      submitLabel={m.acct_save_name()}
       submit={async (form) => {
         const message = await changeName(String(form.get('name')).trim())
         if (!message) toast(m.acct_name_changed())
@@ -483,7 +483,7 @@ function ChangePassword() {
     <FormDialog
       label={m.acct_change_password()}
       title={m.acct_change_password_title()}
-      submitLabel="Change password"
+      submitLabel={m.acct_change_password()}
       submit={async (form) => {
         const message = await changePassword(
           String(form.get('current')),

@@ -153,6 +153,7 @@
   "acct_needs_connection": "Na toto treba pripojenie.",
   "acct_change_name": "Zmeniť meno",
   "acct_change_name_title": "Zmeň svoje meno",
+  "acct_save_name": "Uložiť",
   "acct_name_changed": "Meno je zmenené. Spoločné priestory ho ukážu po synchronizácii.",
   "acct_name_explain": "Členovia tvojich spoločných priestorov vidia toto meno.",
   "acct_change_password": "Zmeniť heslo",

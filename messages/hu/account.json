@@ -109,6 +109,7 @@
   "acct_needs_connection": "Ehhez internetkapcsolat kell.",
   "acct_change_name": "Név módosítása",
   "acct_change_name_title": "A neved módosítása",
+  "acct_save_name": "Mentés",
   "acct_name_changed": "A név megváltozott. A közös terekben szinkronizálás után látszik.",
   "acct_name_explain": "A közös tereid tagjai ezt a nevet látják.",
   "acct_change_password": "Jelszó módosítása",

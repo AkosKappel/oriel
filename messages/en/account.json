@@ -149,6 +149,7 @@
   "acct_needs_connection": "This needs a connection.",
   "acct_change_name": "Change name",
   "acct_change_name_title": "Change your name",
+  "acct_save_name": "Save",
   "acct_name_changed": "Name changed. Shared spaces show it once synced.",
   "acct_name_explain": "Members of your shared spaces see this name.",
   "acct_change_password": "Change password",
