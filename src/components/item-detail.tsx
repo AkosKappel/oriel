@@ -9,7 +9,14 @@ import {
   Share,
   Trash2,
 } from 'lucide-react'
-import { type RefObject, useEffect, useId, useRef, useState } from 'react'
+import {
+  type RefObject,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import {
   Button,
   Menu,
@@ -738,6 +745,11 @@ function BodyField({
     if (editing) textarea.current?.focus()
   }, [editing])
   const label = item.type === 'note' ? m.field_note() : m.field_details()
+  // Rendered once per text, not again on every presence or sync update of the page.
+  const html = useMemo(
+    () => (editing ? '' : renderMarkdown(body)),
+    [editing, body],
+  )
 
   // Written text reads as formatted Markdown; tapping it (or Edit) shows the source to change.
   if (!editing && body.trim()) {
@@ -752,7 +764,7 @@ function BodyField({
           }}
           className={cn('markdown w-full py-2', !readOnly && 'cursor-text')}
           // biome-ignore lint/security/noDangerouslySetInnerHtml: renderMarkdown escapes HTML and drops script links
-          dangerouslySetInnerHTML={{ __html: renderMarkdown(body) }}
+          dangerouslySetInnerHTML={{ __html: html }}
         />
         {!readOnly && (
           <Button

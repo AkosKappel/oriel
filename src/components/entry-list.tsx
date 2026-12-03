@@ -7,6 +7,7 @@ import {
   type PointerEvent,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -340,7 +341,11 @@ function AddEntry({ store, itemId }: { store: Store; itemId: string }) {
   const suggestionsId = useId()
   // Every list's entries: what was bought or packed before is likely to come up again.
   const { data: allEntries } = useRows(store.entries)
-  const suggestions = suggestEntries(allEntries, itemId)
+  // Not again on every typed letter: it folds and sorts every entry of every list.
+  const suggestions = useMemo(
+    () => suggestEntries(allEntries, itemId),
+    [allEntries, itemId],
+  )
 
   function add(value: string) {
     const lines = value
