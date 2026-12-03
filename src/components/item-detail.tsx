@@ -31,6 +31,7 @@ import { LabelsField } from '#/components/labels-field'
 import { NoteHistory } from '#/components/note-history'
 import { Checkbox } from '#/components/ui/checkbox'
 import { ChoiceGroup } from '#/components/ui/choice-group'
+import { toastWithUndo } from '#/components/undo-toast'
 import { itemToText } from '#/data/export'
 import {
   type Item,
@@ -174,15 +175,11 @@ function ItemEditor({ store, item }: { store: Store; item: Item }) {
     const before = store.items.get(item.id)?.body ?? item.body
     await store.updateItem(item.id, { body })
     setBodyVersion((version) => version + 1)
-    toast(m.version_restored(), {
-      action: {
-        label: m.undo(),
-        onClick: () =>
-          void store
-            .updateItem(item.id, { body: before })
-            .then(() => setBodyVersion((version) => version + 1)),
-      },
-    })
+    toastWithUndo(m.version_restored(), () =>
+      store
+        .updateItem(item.id, { body: before })
+        .then(() => setBodyVersion((version) => version + 1)),
+    )
   }
 
   async function move(spaceId: string) {
@@ -193,24 +190,19 @@ function ItemEditor({ store, item }: { store: Store; item: Item }) {
   async function trash() {
     await navigate({ to: '/app', search: true })
     await store.trashItem(item.id)
-    toast(m.toast_trashed({ type: item.type }), {
-      action: {
-        label: m.undo(),
-        onClick: () => void store.restoreItem(item.id),
-      },
-    })
+    toastWithUndo(m.toast_trashed({ type: item.type }), () =>
+      store.restoreItem(item.id),
+    )
   }
 
   async function snooze(until: string) {
     const before = item.snoozed_until
     await navigate({ to: '/app', search: true })
     await store.setItemSnoozed(item.id, until)
-    toast(m.snoozed_until_toast({ type: item.type, date: dayName(until) }), {
-      action: {
-        label: m.undo(),
-        onClick: () => void store.setItemSnoozed(item.id, before),
-      },
-    })
+    toastWithUndo(
+      m.snoozed_until_toast({ type: item.type, date: dayName(until) }),
+      () => store.setItemSnoozed(item.id, before),
+    )
   }
 
   async function duplicate() {
@@ -224,20 +216,15 @@ function ItemEditor({ store, item }: { store: Store; item: Item }) {
       params: { itemId: id },
       search: true,
     })
-    toast(m.duplicated({ type: item.type }), {
-      action: { label: m.undo(), onClick: () => void store.deleteItem(id) },
-    })
+    toastWithUndo(m.duplicated({ type: item.type }), () => store.deleteItem(id))
   }
 
   async function archive(next: boolean) {
     await store.setItemArchived(item.id, next)
     const message = next ? m.toast_archived : m.toast_unarchived
-    toast(message({ type: item.type }), {
-      action: {
-        label: m.undo(),
-        onClick: () => void store.setItemArchived(item.id, !next),
-      },
-    })
+    toastWithUndo(message({ type: item.type }), () =>
+      store.setItemArchived(item.id, !next),
+    )
   }
 
   async function convert() {
@@ -246,12 +233,7 @@ function ItemEditor({ store, item }: { store: Store; item: Item }) {
     await saveBody.current?.()
     try {
       const snapshot = await store.convertItem(item.id, to)
-      toast(m.converted({ to }), {
-        action: {
-          label: m.undo(),
-          onClick: () => void store.undoConversion(snapshot),
-        },
-      })
+      toastWithUndo(m.converted({ to }), () => store.undoConversion(snapshot))
     } catch (error) {
       console.error('Could not convert the item', error)
       toast(m.convert_too_long())
@@ -280,9 +262,9 @@ function ItemEditor({ store, item }: { store: Store; item: Item }) {
   async function deleteForever() {
     await navigate({ to: '/app', search: true })
     const snapshot = await store.deleteItem(item.id)
-    toast(m.deleted_forever({ type: item.type }), {
-      action: { label: m.undo(), onClick: () => void store.restore(snapshot) },
-    })
+    toastWithUndo(m.deleted_forever({ type: item.type }), () =>
+      store.restore(snapshot),
+    )
   }
 
   return (

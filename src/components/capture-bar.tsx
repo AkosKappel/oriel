@@ -7,10 +7,10 @@ import {
   useState,
 } from 'react'
 import { Button } from 'react-aria-components'
-import { toast } from 'sonner'
 import { DictateButton } from '#/components/dictate-button'
 import { itemLabel } from '#/components/item-labels'
 import { ChoiceGroup } from '#/components/ui/choice-group'
+import { toastWithUndo } from '#/components/undo-toast'
 import { parseAppend, parseCapture, readDueDay } from '#/data/capture'
 import { itemsInView } from '#/data/organize'
 import { type ItemType, itemTypes, newItemSchema } from '#/data/schema'
@@ -158,12 +158,10 @@ export function CaptureBar({
     setError(null)
     store.addEntries(list.id, entries).then(
       (ids) => {
-        toast(m.append_added({ count: entries.length, list: list.title }), {
-          action: {
-            label: m.undo(),
-            onClick: () => void Promise.all(ids.map(store.deleteEntry)),
-          },
-        })
+        toastWithUndo(
+          m.append_added({ count: entries.length, list: list.title }),
+          () => Promise.all(ids.map(store.deleteEntry)),
+        )
       },
       (saveError: unknown) => {
         console.error('Could not add to the list', saveError)
@@ -191,12 +189,9 @@ export function CaptureBar({
     const saving = due ? { ...draft, title: due.title } : draft
     store.createItem(saving, { spaceId, dueOn: due?.due }).then(
       (id) => {
-        toast(m.capture_saved({ type: draft.type }), {
-          action: {
-            label: m.undo(),
-            onClick: () => void store.deleteItem(id),
-          },
-        })
+        toastWithUndo(m.capture_saved({ type: draft.type }), () =>
+          store.deleteItem(id),
+        )
         void requestPersistentStorage()
       },
       (saveError: unknown) => {

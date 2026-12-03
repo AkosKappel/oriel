@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { type PointerEvent, type ReactNode, useRef, useState } from 'react'
 import { Button } from 'react-aria-components'
-import { toast } from 'sonner'
 import { completeTask } from '#/components/complete-task'
 import {
   priorityDetail,
@@ -9,6 +8,7 @@ import {
   statusLabel,
 } from '#/components/item-labels'
 import { Checkbox } from '#/components/ui/checkbox'
+import { toastWithUndo } from '#/components/undo-toast'
 import { hasLabel, readLabels } from '#/data/labels'
 import {
   assignedTo,
@@ -222,12 +222,9 @@ function PastItems({
       new Date().toISOString(),
     )
     const count = snapshot.items.length
-    toast(m.trash_emptied({ count }), {
-      action: {
-        label: m.undo(),
-        onClick: () => void context.store.restore(snapshot),
-      },
-    })
+    toastWithUndo(m.trash_emptied({ count }), () =>
+      context.store.restore(snapshot),
+    )
   }
 
   return (
@@ -379,36 +376,25 @@ function ItemRow({
   async function swipeRight() {
     if (item.type === 'task') {
       if (await completeTask(store, item, !done)) return
-      toast(
+      toastWithUndo(
         done
           ? m.toast_reopened({ title: item.title })
           : m.toast_done({ title: item.title }),
-        {
-          action: {
-            label: m.undo(),
-            onClick: () => void store.setItemCompleted(item.id, done),
-          },
-        },
+        () => store.setItemCompleted(item.id, done),
       )
       return
     }
     await store.setItemArchived(item.id, true)
-    toast(m.toast_archived({ type: item.type }), {
-      action: {
-        label: m.undo(),
-        onClick: () => void store.setItemArchived(item.id, false),
-      },
-    })
+    toastWithUndo(m.toast_archived({ type: item.type }), () =>
+      store.setItemArchived(item.id, false),
+    )
   }
 
   async function swipeLeft() {
     await store.trashItem(item.id)
-    toast(m.toast_trashed({ type: item.type }), {
-      action: {
-        label: m.undo(),
-        onClick: () => void store.restoreItem(item.id),
-      },
-    })
+    toastWithUndo(m.toast_trashed({ type: item.type }), () =>
+      store.restoreItem(item.id),
+    )
   }
 
   return (

@@ -11,9 +11,9 @@ import {
   useState,
 } from 'react'
 import { Button } from 'react-aria-components'
-import { toast } from 'sonner'
 import { ScanButton } from '#/components/scan-button'
 import { Checkbox } from '#/components/ui/checkbox'
+import { toastWithUndo } from '#/components/undo-toast'
 import { stripBullet } from '#/data/capture'
 import {
   countEntries,
@@ -92,19 +92,16 @@ export function EntryList({
 
   async function clearChecked() {
     const snapshot = await store.clearCompletedEntries(itemId)
-    toast(m.entries_cleared({ count: snapshot.entries.length }), {
-      action: { label: m.undo(), onClick: () => void store.restore(snapshot) },
-    })
+    toastWithUndo(m.entries_cleared({ count: snapshot.entries.length }), () =>
+      store.restore(snapshot),
+    )
   }
 
   async function uncheckAll() {
     const previous = await store.uncheckAllEntries(itemId)
-    toast(m.entries_unchecked({ count: previous.length }), {
-      action: {
-        label: m.undo(),
-        onClick: () => void store.restoreChecks(previous),
-      },
-    })
+    toastWithUndo(m.entries_unchecked({ count: previous.length }), () =>
+      store.restoreChecks(previous),
+    )
   }
 
   return (
@@ -184,12 +181,9 @@ function EntryRow({
 
   async function remove() {
     await store.deleteEntry(entry.id)
-    toast(m.entries_removed({ text: entry.text }), {
-      action: {
-        label: m.undo(),
-        onClick: () => void store.restore({ items: [], entries: [entry] }),
-      },
-    })
+    toastWithUndo(m.entries_removed({ text: entry.text }), () =>
+      store.restore({ items: [], entries: [entry] }),
+    )
   }
 
   function saveText(value: string) {
