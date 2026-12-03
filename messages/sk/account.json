@@ -292,5 +292,9 @@
   "acct_passkey_removed": "Prístupový kľúč {name} je odstránený. Môžeš ho vymazať aj zo správcu hesiel v zariadení.",
   "acct_passkey_remove_failed": "Prístupový kľúč sa nepodarilo odstrániť.",
   "acct_passkeys_failed": "Prístupové kľúče sa nepodarilo načítať. Obnov stránku a skús to znova.",
-  "acct_passkeys_unsupported": "Tento prehliadač nevie používať prístupové kľúče."
+  "acct_passkeys_unsupported": "Tento prehliadač nevie používať prístupové kľúče.",
+  "acct_email_unverified": "Tvoj e-mail ešte nie je potvrdený. Otvor odkaz, ktorý sme ti poslali, aby si mohol z Orielu posielať pozvánky e-mailom.",
+  "acct_email_resend": "Poslať odkaz znova",
+  "acct_email_sent": "Odoslané. Pozri si schránku.",
+  "acct_email_send_failed": "Odkaz sa nepodarilo poslať. Skús to neskôr."
 }

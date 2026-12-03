@@ -44,7 +44,7 @@ export type MemberRole = 'owner' | 'editor' | 'viewer'
 
 const inviteLifetimeDays = 7
 const activityDays = 90
-// Accounts are not email-verified, so emailed invites are capped to keep Oriel from being a spam relay.
+// Only confirmed addresses may email invites, and at most this many a day, so Oriel is no spam relay.
 const emailedInvitesPerDay = 20
 
 /** A refusal the user should read, as opposed to a failure. */
@@ -154,6 +154,13 @@ export async function createInvite(
   return db.transaction(async (tx) => {
     await requireOwner(tx, spaceId, actorId)
     if (parsedEmail) {
+      const [actor] = await tx
+        .select({ emailVerified: user.emailVerified })
+        .from(user)
+        .where(eq(user.id, actorId))
+      if (!actor?.emailVerified) {
+        throw new SharingError(m.err_email_unverified())
+      }
       const [{ sent }] = await tx
         .select({ sent: count() })
         .from(invite)

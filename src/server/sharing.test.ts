@@ -95,10 +95,14 @@ describe.skipIf(!process.env.DATABASE_URL)('sharing', async () => {
     expect(await roleOf(family, ben)).toBeUndefined()
   })
 
-  it('records who an emailed invite is for, and caps emailed invites per day', async () => {
+  it('emails invites only from a confirmed address, records who they are for, and caps them per day', async () => {
     const anna = await newUser('Anna')
     const family = await newSpace(anna, 'Family')
 
+    await expect(
+      sharing.createInvite(anna, family, 'editor', 'ben@example.com'),
+    ).rejects.toThrow('Confirm your email')
+    await db.update(user).set({ emailVerified: true }).where(eq(user.id, anna))
     await sharing.createInvite(anna, family, 'editor', 'ben@example.com')
     expect(await sharing.listInvites(anna, family)).toMatchObject([
       { role: 'editor', email: 'ben@example.com' },

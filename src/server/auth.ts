@@ -8,7 +8,7 @@ import { env } from '#/env'
 import { db } from '#/server/db'
 import * as schema from '#/server/db/schema'
 import { spaceMember } from '#/server/db/schema'
-import { sendPasswordResetEmail } from '#/server/email'
+import { sendPasswordResetEmail, sendVerificationEmail } from '#/server/email'
 import { releaseSpaces, SharingError } from '#/server/sharing'
 import { ensurePersonalSpace } from '#/server/spaces'
 
@@ -16,7 +16,6 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
   database: drizzleAdapter(db, { provider: 'pg', schema }),
-  // Email verification needs a verified sender domain first (backlog B-02).
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 10,
@@ -30,6 +29,16 @@ export const auth = betterAuth({
       await db.delete(schema.passkey).where(eq(schema.passkey.userId, user.id))
     },
   },
+  // Not required to sign in: accounts are optional and the notebook works before the email
+  // arrives. A confirmed address is what lets a user email invites to others (`createInvite`).
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: true,
+    expiresIn: 24 * 3600,
+    sendVerificationEmail: async ({ user, url }) => {
+      await sendVerificationEmail({ to: user.email, url })
+    },
+  },
   // Always on: Better Auth's default enables it only when NODE_ENV is `production`, which the
   // server does not set by itself. Per client IP from `X-Forwarded-For`, which the Tailscale
   // sidecar sets and overwrites; in memory, so limits reset on restart. Stricter than the default
@@ -41,6 +50,7 @@ export const auth = betterAuth({
       '/passkey/verify-authentication': { window: 60, max: 10 },
       '/sign-up/email': { window: 3600, max: 10 },
       '/request-password-reset': { window: 3600, max: 5 },
+      '/send-verification-email': { window: 3600, max: 5 },
       '/delete-user': { window: 60, max: 5 },
     },
   },

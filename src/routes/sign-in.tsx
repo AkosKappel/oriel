@@ -147,6 +147,8 @@ function SignIn() {
             name: String(form.get('name')),
             email,
             password,
+            // Where the link in the confirmation email lands.
+            callbackURL: '/account',
           })
         : authClient.signIn.email({ email, password }),
     )

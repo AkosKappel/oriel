@@ -20,7 +20,7 @@ function Privacy() {
     <TextPage
       title="Privacy policy"
       lead="Oriel is built to keep your notes on your device. This page explains what is stored where, who else is involved, and what you can do about it."
-      updated="30 October 2026"
+      updated="3 December 2026"
       englishOnly
     >
       <TextSection title="In short">
@@ -124,9 +124,10 @@ function Privacy() {
           </li>
           <li>
             <strong>Resend</strong> (Resend, Inc., USA) sends Oriel’s emails:
-            password resets and invites you send by email. It receives the
-            recipient’s address and the email’s content, and for invites your
-            name and email address as the reply-to address.
+            the link that confirms your address, password resets and invites you
+            send by email. It receives the recipient’s address and the email’s
+            content, and for invites your name and email address as the reply-to
+            address.
           </li>
           <li>
             Your browser’s <strong>push service</strong> (Google for Chrome,

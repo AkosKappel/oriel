@@ -97,6 +97,8 @@ function AccountPage() {
         <h1 className="font-serif text-4xl tracking-tight">{account.name}</h1>
       </div>
 
+      {!account.needsSignIn && <EmailVerification email={account.email} />}
+
       <section aria-label={m.acct_sync()} className="flex flex-col gap-1">
         <p className="font-serif text-lg">{state}</p>
         <p className="text-sm text-muted-foreground">
@@ -133,6 +135,39 @@ function AccountPage() {
         <DeleteAccount />
       </div>
     </SubPage>
+  )
+}
+
+/** Shown until the address is confirmed; confirming it is what allows emailed invites. */
+function EmailVerification({ email }: { email: string }) {
+  const online = useOnline()
+  const { data: session } = authClient.useSession()
+  const [sending, setSending] = useState(false)
+  if (!online || !session || session.user.emailVerified) return null
+
+  async function send() {
+    setSending(true)
+    const { error } = await authClient.sendVerificationEmail({
+      email,
+      callbackURL: '/account',
+    })
+    setSending(false)
+    toast(error ? m.acct_email_send_failed() : m.acct_email_sent())
+  }
+
+  return (
+    <section className="flex flex-col gap-1">
+      <p className="text-sm text-muted-foreground">
+        {m.acct_email_unverified()}
+      </p>
+      <Button
+        onPress={() => void send()}
+        isPending={sending}
+        className={`${quietButton} -ml-4 w-fit underline underline-offset-4 data-pending:opacity-60`}
+      >
+        {m.acct_email_resend()}
+      </Button>
+    </section>
   )
 }
 

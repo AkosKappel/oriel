@@ -49,5 +49,10 @@
     }
   ],
   "push_changes_title": "{count} changes in your spaces",
-  "push_and_more": "{text}, and {count} more"
+  "push_and_more": "{text}, and {count} more",
+  "err_email_unverified": "Confirm your email first: open the link we sent you, or send a new one from your account page. You can share the link meanwhile.",
+  "verify_subject": "Confirm your email for Oriel",
+  "verify_intro": "Confirm that this address belongs to your Oriel account.",
+  "verify_action": "Confirm my email",
+  "verify_outro": "The link works for a day. If you did not sign up for Oriel, ignore the email."
 }

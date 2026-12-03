@@ -47,5 +47,10 @@
       }
     }
   ],
-  "push_and_more": "{text} a ďalšie {count}"
+  "push_and_more": "{text} a ďalšie {count}",
+  "err_email_unverified": "Najprv potvrď svoj e-mail: otvor odkaz, ktorý sme ti poslali, alebo si pošli nový na stránke účtu. Dovtedy môžeš zdieľať odkaz.",
+  "verify_subject": "Potvrď svoj e-mail pre Oriel",
+  "verify_intro": "Potvrď, že táto adresa patrí k tvojmu účtu Oriel.",
+  "verify_action": "Potvrdiť e-mail",
+  "verify_outro": "Odkaz platí jeden deň. Ak si sa do Orielu neregistroval, tento e-mail ignoruj."
 }

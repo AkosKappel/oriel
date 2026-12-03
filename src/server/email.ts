@@ -77,6 +77,23 @@ export function sendInviteEmail(invite: {
   })
 }
 
+/** Confirms the address after sign-up; the link works for a day and signs the user in. */
+export function sendVerificationEmail(verify: { to: string; url: string }) {
+  const intro = m.verify_intro()
+  const action = m.verify_action()
+  const outro = m.verify_outro()
+  return sendEmail({
+    to: verify.to,
+    subject: m.verify_subject(),
+    text: `${intro}\n\n${action}: ${verify.url}\n\n${outro}`,
+    html: `<div style="font-family:Georgia,serif;max-width:32rem;color:#1b2435">
+<p style="font-size:18px">${escapeHtml(intro)}</p>
+<p><a href="${escapeHtml(verify.url)}" style="display:inline-block;padding:10px 16px;border-radius:4px;background:#2454a5;color:#faf6ef;text-decoration:none;font-family:system-ui,sans-serif">${escapeHtml(action)}</a></p>
+<p style="color:#5c6472;font-size:14px;font-family:system-ui,sans-serif">${escapeHtml(outro)}</p>
+</div>`,
+  })
+}
+
 /** The link from Better Auth's reset flow; it expires after an hour and works once. */
 export function sendPasswordResetEmail(reset: { to: string; url: string }) {
   const intro = m.reset_intro()

@@ -224,5 +224,9 @@
   "acct_passkey_removed": "A(z) {name} azonosítókulcs eltávolítva. Az eszköz jelszókezelőjéből is törölheted.",
   "acct_passkey_remove_failed": "Nem sikerült eltávolítani az azonosítókulcsot.",
   "acct_passkeys_failed": "Nem sikerült betölteni az azonosítókulcsaidat. Töltsd újra az oldalt, és próbáld meg újra.",
-  "acct_passkeys_unsupported": "Ez a böngésző nem tud azonosítókulcsot használni."
+  "acct_passkeys_unsupported": "Ez a böngésző nem tud azonosítókulcsot használni.",
+  "acct_email_unverified": "Az e-mail-címed még nincs megerősítve. Nyisd meg a küldött linket, hogy az Orielből e-mailben küldhess meghívót.",
+  "acct_email_resend": "Link újraküldése",
+  "acct_email_sent": "Elküldtük. Nézd meg a postafiókod.",
+  "acct_email_send_failed": "Nem sikerült elküldeni a linket. Próbáld újra később."
 }

@@ -64,7 +64,7 @@ Run `check`, `typecheck`, `test` and `build` before committing; CI runs the same
 ## Sharing
 
 - Rules live in `src/server/sharing.ts` (owners invite, rename, change roles, remove; a personal space is never shared; a space always keeps an owner; invites are single use, 7 days, stored as a SHA-256 hash). `src/server/sharing-functions.ts` wraps them as authenticated server functions; errors carry user-facing messages.
-- Invites can be emailed (`src/server/email.ts`, Resend over `fetch`; printed to the console without `RESEND_API_KEY`). Accounts are not email-verified, so emailed invites are capped per user per day.
+- Invites can be emailed (`src/server/email.ts`, Resend over `fetch`; printed to the console without `RESEND_API_KEY`). Signing in does not need a confirmed email (Better Auth sends the confirmation link on sign-up), but emailing an invite does, and emailed invites are capped per user per day.
 - `completed_by` on items and entries is set by the upload endpoint to the uploader, never taken from the client.
 - The upload endpoint also keeps earlier texts of notes and tasks in `note_version` (server only): one per editing session (the same member within 10 minutes replaces their last one), removed with the item, older than 90 days dropped by `listVersions` (`src/server/history.ts`, members only). Server functions that need an account use `signedIn` from `src/server/signed-in.ts`.
 - `assigned_to` on tasks must be a member of the item's space (checked on upload); `moveItem` keeps it only when the assignee is a member of the target space too.
