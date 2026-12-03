@@ -5,19 +5,19 @@ import { m } from '#/paraglide/messages.js'
 // Formats follow the language (`formatLocale`); one formatter per language and shape, made on
 // first use.
 const formatters = new Map<string, Intl.DateTimeFormat>()
-function formatter(shape: 'day' | 'short' | 'time') {
+const shapes = {
+  day: { weekday: 'long', day: 'numeric', month: 'long' },
+  short: { day: 'numeric', month: 'long' },
+  long: { day: 'numeric', month: 'long', year: 'numeric' },
+  time: { hour: '2-digit', minute: '2-digit' },
+} satisfies Record<string, Intl.DateTimeFormatOptions>
+
+function formatter(shape: keyof typeof shapes) {
   const locale = formatLocale()
   const key = `${locale} ${shape}`
   let format = formatters.get(key)
   if (!format) {
-    format = new Intl.DateTimeFormat(
-      locale,
-      shape === 'day'
-        ? { weekday: 'long', day: 'numeric', month: 'long' }
-        : shape === 'short'
-          ? { day: 'numeric', month: 'long' }
-          : { hour: '2-digit', minute: '2-digit' },
-    )
+    format = new Intl.DateTimeFormat(locale, shapes[shape])
     formatters.set(key, format)
   }
   return format
@@ -29,6 +29,10 @@ export const formatDay = (date: Date) => formatter('day').format(date)
 /** "27 October" */
 export const formatShortDate = (iso: string) =>
   formatter('short').format(new Date(iso))
+
+/** "27 October 2026" */
+export const formatLongDate = (date: string | Date) =>
+  formatter('long').format(new Date(date))
 
 /** "30 October, 14:05" */
 export function formatDateTime(iso: string) {

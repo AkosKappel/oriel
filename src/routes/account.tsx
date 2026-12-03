@@ -25,8 +25,8 @@ import {
   useAccount,
 } from '#/lib/account'
 import { authClient } from '#/lib/auth-client'
+import { formatDateTime, formatLongDate } from '#/lib/dates'
 import { describeDevice } from '#/lib/devices'
-import { formatLocale } from '#/lib/locale'
 import { useOnline } from '#/lib/online'
 import { describeSync, useSyncStatus } from '#/lib/sync-status'
 import { m } from '#/paraglide/messages.js'
@@ -39,21 +39,6 @@ export const Route = createFileRoute('/account')({
 
 const quietButton =
   'h-11 rounded-sm px-4 text-sm transition-colors data-focus-visible:outline-2 data-focus-visible:outline-offset-2 motion-reduce:transition-none'
-
-const formatDate = (date: Date) =>
-  new Intl.DateTimeFormat(formatLocale(), {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(date)
-
-const formatTime = (date: Date) =>
-  new Intl.DateTimeFormat(formatLocale(), {
-    day: 'numeric',
-    month: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date)
 
 /** Changes not yet on the server, refreshed whenever the sync status changes. */
 function usePendingChanges() {
@@ -98,7 +83,7 @@ function AccountPage() {
         <p className="font-serif text-lg">{state}</p>
         <p className="text-sm text-muted-foreground">
           {status?.lastSyncedAt
-            ? `${m.acct_last_synced({ time: formatTime(status.lastSyncedAt) })} `
+            ? `${m.acct_last_synced({ time: formatDateTime(status.lastSyncedAt.toISOString()) })} `
             : ''}
           {pending ? m.acct_pending({ count: pending }) : m.acct_all_saved()}
         </p>
@@ -219,7 +204,7 @@ function Devices() {
                   {device.current
                     ? m.acct_this_device()
                     : m.acct_signed_in_on({
-                        date: formatDate(new Date(device.signedInAt)),
+                        date: formatLongDate(device.signedInAt),
                       })}
                 </span>
               </span>
@@ -228,7 +213,7 @@ function Devices() {
                   onPress={() => void signOutDevice(device)}
                   aria-label={m.acct_sign_out_device({
                     device: device.device,
-                    date: formatDate(new Date(device.signedInAt)),
+                    date: formatLongDate(device.signedInAt),
                   })}
                   className={`${quietButton} -mr-4 text-muted-foreground hover:text-foreground`}
                 >
@@ -257,8 +242,10 @@ function Passkeys() {
   const [removing, setRemoving] = useState<string | null>(null)
 
   // The list loads once with the page; a page opened offline loads it when the connection is back.
+  const wasOnline = useRef(online)
   useEffect(() => {
-    if (online) refetch()
+    if (online && !wasOnline.current) refetch()
+    wasOnline.current = online
   }, [online, refetch])
 
   async function add() {
@@ -305,7 +292,7 @@ function Passkeys() {
           <ul className="flex flex-col gap-3">
             {(passkeys ?? []).map((passkey) => {
               const name = passkey.name ?? m.device_unknown()
-              const date = formatDate(new Date(passkey.createdAt))
+              const date = formatLongDate(passkey.createdAt)
               return (
                 <li
                   key={passkey.id}
