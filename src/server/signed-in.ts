@@ -11,6 +11,7 @@ export const signedIn = createMiddleware({ type: 'function' }).server(
     return next({
       context: {
         userId: session.user.id,
+        sessionId: session.session.id,
         name: session.user.name,
         email: session.user.email,
       },

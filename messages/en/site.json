@@ -118,6 +118,5 @@
   "not_found_lead": "The link may be mistyped, or the page was moved.",
   "not_found_notebook": "Open your notebook",
   "not_found_home": "Go to the home page",
-  "err_devices_sign_in": "Sign in again to see your devices.",
   "err_this_device": "Use Sign out for this device."
 }
