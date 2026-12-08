@@ -115,7 +115,7 @@ services:
 
   # Streams each user's spaces to their devices. Reached by browsers through nginx only.
   powersync:
-    image: journeyapps/powersync-service:1.27.2
+    image: journeyapps/powersync-service:1.29.1
     container_name: oriel-prod-powersync
     restart: unless-stopped
     command: ["start", "-r", "unified"]
