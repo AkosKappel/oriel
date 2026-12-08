@@ -11,7 +11,7 @@ import {
   or,
 } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
-import webpush from 'web-push'
+import * as webpush from 'web-push'
 import { env } from '#/env'
 import { describeActivity } from '#/lib/activity'
 import { isLocale } from '#/lib/locale'
