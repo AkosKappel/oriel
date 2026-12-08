@@ -6,7 +6,7 @@ import { openFoodFactsOrigin } from './products'
  * the root route instead (`contentSecurityPolicy`).
  */
 export const securityHeaders = {
-  // Funnel serves Oriel over HTTPS only; browsers ignore this header on plain HTTP (localhost).
+  // Cloudflare serves Oriel over HTTPS only; browsers ignore this header on plain HTTP (localhost).
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
   'X-Content-Type-Options': 'nosniff',
   // Invite links carry their token in the path: never send it to another site.

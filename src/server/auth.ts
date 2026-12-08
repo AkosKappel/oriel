@@ -40,8 +40,8 @@ export const auth = betterAuth({
     },
   },
   // Always on: Better Auth's default enables it only when NODE_ENV is `production`, which the
-  // server does not set by itself. Per client IP from `X-Forwarded-For`, which the Tailscale
-  // sidecar sets and overwrites; in memory, so limits reset on restart. Stricter than the default
+  // server does not set by itself. Per client IP from `X-Forwarded-For`, which the Cloudflare
+  // Tunnel sets and overwrites; in memory, so limits reset on restart. Stricter than the default
   // for guessing passwords (3 per 10 seconds).
   rateLimit: {
     enabled: true,

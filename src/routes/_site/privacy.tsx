@@ -20,7 +20,7 @@ function Privacy() {
     <TextPage
       title="Privacy policy"
       lead="Oriel is built to keep your notes on your device. This page explains what is stored where, who else is involved, and what you can do about it."
-      updated="3 December 2026"
+      updated="8 December 2026"
       englishOnly
     >
       <TextSection title="In short">
@@ -117,10 +117,10 @@ function Privacy() {
       <TextSection title="Other services involved">
         <ul>
           <li>
-            <strong>Tailscale</strong> (Tailscale Inc., USA) carries traffic to
-            the server through its Funnel relays. The connection is encrypted
-            between your browser and my server; the relays pass it on without
-            being able to read it.
+            <strong>Cloudflare</strong> (Cloudflare, Inc., USA) carries traffic
+            to the server. Your browser’s encrypted connection ends at
+            Cloudflare, which passes each request, including your IP address, on
+            to my server through a second encrypted connection.
           </li>
           <li>
             <strong>Resend</strong> (Resend, Inc., USA) sends Oriel’s emails:
@@ -143,7 +143,7 @@ function Privacy() {
           </li>
         </ul>
         <p>
-          Tailscale, Resend and the push services of Google, Mozilla and Apple
+          Cloudflare, Resend and the push services of Google, Mozilla and Apple
           are based in the United States, so their data may be processed there.
           No other services receive your data.
         </p>

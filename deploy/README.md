@@ -3,13 +3,13 @@
 The live app runs from its own folder, not from this repository, so the development checkout
 can change branches and reset its database without touching it.
 
-|                 | Development                           | Production                                                                                                                  |
-| --------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Folder          | `~/projects/oriel`                    | `~/deploy/oriel`                                                                                                            |
-| Compose project | `oriel`                               | `oriel-prod`                                                                                                                |
-| App             | `pnpm dev` on port 3000               | image from GHCR behind nginx on `127.0.0.1:8087`, public via Cloudflare Tunnel (the old Tailscale Funnel address redirects) |
-| Sync service    | `oriel-powersync` on `127.0.0.1:8086` | `oriel-prod-powersync`, reached through nginx at `/powersync/`                                                              |
-| Database        | `oriel-db` on `127.0.0.1:5437`        | `oriel-prod-db`, no host port                                                                                               |
+|                 | Development                           | Production                                                                     |
+| --------------- | ------------------------------------- | ------------------------------------------------------------------------------ |
+| Folder          | `~/projects/oriel`                    | `~/deploy/oriel`                                                               |
+| Compose project | `oriel`                               | `oriel-prod`                                                                   |
+| App             | `pnpm dev` on port 3000               | image from GHCR behind nginx on `127.0.0.1:8087`, public via Cloudflare Tunnel |
+| Sync service    | `oriel-powersync` on `127.0.0.1:8086` | `oriel-prod-powersync`, reached through nginx at `/powersync/`                 |
+| Database        | `oriel-db` on `127.0.0.1:5437`        | `oriel-prod-db`, no host port                                                  |
 
 ```mermaid
 flowchart LR
@@ -34,9 +34,8 @@ service start.
 2. Create the folders and copy the files, from the repository root:
 
    ```bash
-   mkdir -p ~/deploy/oriel/{tailscale,cloudflared,maintenance,nginx,powersync} ~/logs/oriel ~/backups/oriel
-   cp deploy/compose.yaml deploy/compose.tailscale.yaml deploy/compose.cloudflare.yaml deploy/deploy.sh deploy/restore-test.sh scripts/smoke.ts ~/deploy/oriel/
-   cp deploy/tailscale/serve.json ~/deploy/oriel/tailscale/
+   mkdir -p ~/deploy/oriel/{cloudflared,maintenance,nginx,powersync} ~/logs/oriel ~/backups/oriel
+   cp deploy/compose.yaml deploy/compose.cloudflare.yaml deploy/deploy.sh deploy/restore-test.sh scripts/smoke.ts ~/deploy/oriel/
    cp deploy/maintenance/index.html ~/deploy/oriel/maintenance/
    cp deploy/nginx/default.conf ~/deploy/oriel/nginx/
    cp powersync/service.yaml powersync/sync-config.yaml ~/deploy/oriel/powersync/
@@ -45,9 +44,8 @@ service start.
    ```
 
 3. Fill in `~/deploy/oriel/.env` with fresh secrets (the comments say how to make each),
-   `IMAGE_TAG` from the latest green CI run on `main`, a production `RESEND_API_KEY` and, for notifications, a VAPID key pair (`pnpm exec web-push generate-vapid-keys`). Put
-   the Tailscale auth key into `tailscale/ts.env` (`TS_AUTHKEY=...`, the same reusable key as
-   the other apps). `chmod 600` both files.
+   `IMAGE_TAG` from the latest green CI run on `main`, a production `RESEND_API_KEY` and, for notifications, a VAPID key pair (`pnpm exec web-push generate-vapid-keys`). `chmod 600`
+   it.
 4. Start it: `cd ~/deploy/oriel && docker compose up -d`.
 5. Check: `node smoke.ts https://oriel.akoskappel.dev`, then sign up on a phone over mobile
    data and see a note arrive on a second device.
@@ -123,5 +121,3 @@ https://oriel.akoskappel.dev goes through a Cloudflare Tunnel: `compose.cloudfla
 `cloudflared` connector that forwards every request to nginx. Its token goes into
 `cloudflared/tunnel.env` (`TUNNEL_TOKEN=...`, `chmod 600`; print it with
 `cloudflared tunnel token oriel` on a machine logged in to the `akoskappel.dev` zone).
-The Tailscale sidecar still serves the old `oriel.tailb52c43.ts.net` address, where nginx
-answers with a 301 to the new domain.

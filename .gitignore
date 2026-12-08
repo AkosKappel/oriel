@@ -23,7 +23,6 @@ lighthouse-report
 .lighthouseci
 
 # Production sidecar auth key (deploy/README.md)
-deploy/tailscale/ts.env
 deploy/cloudflared/tunnel.env
 oriel-samples.json
 

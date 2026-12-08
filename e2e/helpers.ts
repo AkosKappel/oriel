@@ -8,7 +8,7 @@ export const newEmail = () => `e2e-${crypto.randomUUID()}@example.com`
 
 /**
  * Each test browser is its own visitor for the auth rate limits, which key on X-Forwarded-For
- * (the Tailscale sidecar sets it in production). Only auth requests get the header: the sync
+ * (the Cloudflare Tunnel sets it in production). Only auth requests get the header: the sync
  * service is another origin, and its CORS rules do not allow it.
  */
 async function asOwnVisitor(page: Page) {
