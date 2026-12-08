@@ -198,17 +198,17 @@ importers:
         specifier: ^3.4.0
         version: 3.4.0(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       '@powersync/common':
-        specifier: ^2.5.0
-        version: 2.5.0
+        specifier: ^2.5.1
+        version: 2.5.1
       '@powersync/web':
-        specifier: ^2.7.0
-        version: 2.7.0(@powersync/common@2.5.0)(@powersync/shared-internals@1.6.0(@powersync/common@2.5.0))
+        specifier: ^2.7.1
+        version: 2.7.1(@powersync/common@2.5.1)(@powersync/shared-internals@1.6.1(@powersync/common@2.5.1))
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       '@tanstack/powersync-db-collection':
         specifier: 0.2.13
-        version: 0.2.13(@powersync/common@2.5.0)(typescript@7.0.2)
+        version: 0.2.13(@powersync/common@2.5.1)(typescript@7.0.2)
       '@tanstack/react-db':
         specifier: 0.5.12
         version: 0.5.12(react@19.3.1)(typescript@7.0.2)
@@ -280,8 +280,8 @@ importers:
         specifier: ~1.65.2
         version: 1.65.2
       '@powersync/node':
-        specifier: ^1.3.1
-        version: 1.3.1(@powersync/common@2.5.0)(better-sqlite3@13.2.0)
+        specifier: ^1.3.2
+        version: 1.3.2(@powersync/common@2.5.1)(better-sqlite3@13.2.0)
       '@tanstack/devtools-vite':
         specifier: 0.8.7
         version: 0.8.7(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
@@ -1525,32 +1525,32 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  '@powersync/common@2.5.0':
-    resolution: {integrity: sha512-kMlAfrQddGIAFuO7qCyYxf2yxAKdCrwGany9VcHs8Rx9f5KuqxqaCikzq/SC4Evf/f/sTS5eIwczZPPQboTjxw==}
+  '@powersync/common@2.5.1':
+    resolution: {integrity: sha512-u9ZmcW3X1IIQz5OGGDViEXhDejbrWnepYkb0HWriLxravaAdookVizvVa7UrXDVChkyqztdwM13cCEHn+VD2BA==}
 
-  '@powersync/node@1.3.1':
-    resolution: {integrity: sha512-pP5IzmhEdLPuhzAIckUoz7hXS7KJ8KXvYpd5YcGqNe8g38b0N5fnbohlRH6XvGgc9fxoiDY3A+SpqQ4LYPP82g==}
+  '@powersync/node@1.3.2':
+    resolution: {integrity: sha512-sbDsyQ6+jcQJAA1JXDHt8GoqfS1Tk8L2UUNv5hZJO3TW6n009UBZ63742XDgRCdTWOzI/OB7RkOPcFkj3jrC9w==}
     peerDependencies:
-      '@powersync/common': ^2.5.0
+      '@powersync/common': ^2.5.1
       better-sqlite3: 12.x || 13.x
     peerDependenciesMeta:
       better-sqlite3:
         optional: true
 
-  '@powersync/shared-internals@1.6.0':
-    resolution: {integrity: sha512-UduDSVv9qfonIezOklBUR6c3KNlwOQ8/XCsTDwrBUXnVv4wmAZuIDO7C2hX2KKcQGKn+rU0Z5R9uPtgl1uK7Vg==}
+  '@powersync/shared-internals@1.6.1':
+    resolution: {integrity: sha512-ynrF6g9mrBSnYfcsNX54WL3vaSuAkm2jAvMbKnrZ82PlReU467xP4nyJ+TB4ikgJJztXSVmswS2UQtzU3FirLQ==}
     peerDependencies:
-      '@powersync/common': ^2.5.0
+      '@powersync/common': ^2.5.1
     peerDependenciesMeta:
       '@powersync/common':
         optional: true
 
-  '@powersync/web@2.7.0':
-    resolution: {integrity: sha512-nRUVB6ybqR5TeoQqGs16IAn//4eHlp5AToWuAPlsaAxwQFTXBSHnFemh5YQtgLR4Mb7YpQjc3OKfjt5eXCYLHQ==}
+  '@powersync/web@2.7.1':
+    resolution: {integrity: sha512-5bVW7SgNH/WjAFzeIrfkJL9xd5HvJyj/UJXLlk+VZ02mUVUWJznDJc2Esykhdkd7viDJllAgkYHGyCvHgGn19Q==}
     hasBin: true
     peerDependencies:
-      '@powersync/common': ^2.5.0
-      '@powersync/shared-internals': ^1.6.0
+      '@powersync/common': ^2.5.1
+      '@powersync/shared-internals': ^1.6.1
 
   '@react-types/shared@3.37.1':
     resolution: {integrity: sha512-DLNmpRSXx9+D9c76yvwSiGKvQhFSpC+jKpDW1Eb6MSB9iyNKYVYMFPhjV4vRV6s84hHxjx/CMhSVeg0Z8ql7NA==}
@@ -4394,26 +4394,26 @@ snapshots:
     dependencies:
       playwright: 1.65.2
 
-  '@powersync/common@2.5.0': {}
+  '@powersync/common@2.5.1': {}
 
-  '@powersync/node@1.3.1(@powersync/common@2.5.0)(better-sqlite3@13.2.0)':
+  '@powersync/node@1.3.2(@powersync/common@2.5.1)(better-sqlite3@13.2.0)':
     dependencies:
-      '@powersync/common': 2.5.0
-      '@powersync/shared-internals': 1.6.0(@powersync/common@2.5.0)
+      '@powersync/common': 2.5.1
+      '@powersync/shared-internals': 1.6.1(@powersync/common@2.5.1)
       comlink: 4.4.2
       undici: 8.14.0
     optionalDependencies:
       better-sqlite3: 13.2.0
 
-  '@powersync/shared-internals@1.6.0(@powersync/common@2.5.0)':
+  '@powersync/shared-internals@1.6.1(@powersync/common@2.5.1)':
     optionalDependencies:
-      '@powersync/common': 2.5.0
+      '@powersync/common': 2.5.1
 
-  '@powersync/web@2.7.0(@powersync/common@2.5.0)(@powersync/shared-internals@1.6.0(@powersync/common@2.5.0))':
+  '@powersync/web@2.7.1(@powersync/common@2.5.1)(@powersync/shared-internals@1.6.1(@powersync/common@2.5.1))':
     dependencies:
       '@journeyapps/wa-sqlite': 2.0.10
-      '@powersync/common': 2.5.0
-      '@powersync/shared-internals': 1.6.0(@powersync/common@2.5.0)
+      '@powersync/common': 2.5.1
+      '@powersync/shared-internals': 1.6.1(@powersync/common@2.5.1)
       comlink: 4.4.2
       commander: 12.1.0
 
@@ -4681,9 +4681,9 @@ snapshots:
 
   '@tanstack/pacer-lite@0.2.2': {}
 
-  '@tanstack/powersync-db-collection@0.2.13(@powersync/common@2.5.0)(typescript@7.0.2)':
+  '@tanstack/powersync-db-collection@0.2.13(@powersync/common@2.5.1)(typescript@7.0.2)':
     dependencies:
-      '@powersync/common': 2.5.0
+      '@powersync/common': 2.5.1
       '@standard-schema/spec': 1.1.0
       '@tanstack/db': 0.15.2(typescript@7.0.2)
       '@tanstack/store': 0.9.3
