@@ -152,7 +152,7 @@ services:
   # In front of the app and the sync service: one origin for both, the access log for the
   # traffic dashboard and CrowdSec, and the maintenance page (flag file maintenance/on).
   nginx:
-    image: nginx:1.30-alpine
+    image: nginx:1.31-alpine
     container_name: oriel-prod-nginx
     restart: unless-stopped
     logging: *logging
