@@ -1,12 +1,18 @@
 import { createECDH, randomBytes } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import webpush from 'web-push'
+import * as webpush from 'web-push'
 import {
   changesMessage,
   localClock,
   reminderMessage,
 } from './notification-rules'
+
+// web-push 4 is native ESM, whose exports cannot be spied on.
+vi.mock('web-push', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('web-push')>()),
+  sendNotification: vi.fn(),
+}))
 
 describe('localClock', () => {
   it('reads the day and hour in a time zone', () => {
@@ -99,7 +105,7 @@ describe.skipIf(!process.env.DATABASE_URL)('runNotifications', async () => {
   const { dueTasks, runNotifications } = await import('#/server/notifications')
 
   // The push service is the network; what web-push is asked to send is checked instead.
-  const send = vi.spyOn(webpush, 'sendNotification').mockResolvedValue({
+  const send = vi.mocked(webpush.sendNotification).mockResolvedValue({
     statusCode: 201,
     body: '',
     headers: {},
