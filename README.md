@@ -79,7 +79,7 @@ Deleting the account (with the password) removes it, the personal space and ever
 - [TanStack DB](https://tanstack.com/db) for reactive client collections and optimistic writes
 - [PowerSync](https://www.powersync.com) Web SDK with SQLite (WASM) as the local database, and the self-hosted PowerSync Service syncing it with PostgreSQL
 - Zod for validation
-- PostgreSQL 18 with Drizzle ORM, Better Auth for accounts
+- PostgreSQL 19 with Drizzle ORM, Better Auth for accounts
 - Biome, Vitest, GitHub Actions
 
 ## How it works

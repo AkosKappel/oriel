@@ -46,7 +46,7 @@ Run `check`, `typecheck`, `test` and `build` before committing; CI runs the same
 
 ## Server and accounts
 
-- PostgreSQL 18 (`compose.yaml`, port 5437, `wal_level=logical` for PowerSync) with Drizzle; schema in `src/server/db/schema.ts`, migrations in `drizzle/` (generated, committed).
+- PostgreSQL 19 (`compose.yaml`, port 5437, `wal_level=logical` for PowerSync) with Drizzle; schema in `src/server/db/schema.ts`, migrations in `drizzle/` (generated, committed).
 - `src/env.ts` validates server settings on first use; `.env.example` lists them. Server code lives in `src/server` and is only imported by server routes and server functions.
 - Better Auth (`src/server/auth.ts`, email and password, passkeys with `@better-auth/passkey`) behind `/api/auth/$`. A passkey's relying party is the host of `BETTER_AUTH_URL`, so passkeys made in development never work in production; adding one needs a session from the last day, and a password reset deletes the user's passkeys (`onPasswordReset`, tested in `src/server/auth.test.ts`). The sign-in page offers passkeys in the email field's autofill and asks again only after a picked passkey failed. `e2e/passkey.spec.ts` uses Chrome's virtual authenticator. Every user has one personal space (`ensurePersonalSpace`, idempotent through the unique `personal_owner_id`).
 - Accounts are optional. The client remembers the account in localStorage (`src/lib/account.ts`) so new items get `space_id` and `created_by` offline. At sign-in, `claimLocalData` moves rows without a space into the personal space; signing out clears the device (`disconnectAndClear`).
@@ -54,7 +54,7 @@ Run `check`, `typecheck`, `test` and `build` before committing; CI runs the same
 
 ## Sync
 
-- PowerSync Service 1.27 runs in `compose.yaml` (port 8086, config in `powersync/`). It replicates `items`, `entries` and `space_member` through the `powersync` publication (migration `0001`); auth tables are never replicated. Roles and the separate `powersync_storage` database come from `scripts/setup-powersync-db.sh` (idempotent).
+- PowerSync Service 1.29 runs in `compose.yaml` (port 8086, config in `powersync/`). It replicates `items`, `entries` and `space_member` through the `powersync` publication (migration `0001`); auth tables are never replicated. Roles and the separate `powersync_storage` database come from `scripts/setup-powersync-db.sh` (idempotent).
 - Downloads: `powersync/sync-config.yaml`, edition 3 sync streams, scoped by `space_member`. Timestamps arrive in the same ISO format the client writes (`timestamp_max_precision: milliseconds`).
 - Uploads: `src/data/connector.ts` sends the queue to `/api/sync/upload`; `src/server/upload.ts` validates and checks membership per operation in a savepoint. The connector sends batches of about 200 operations made of whole transactions, so a move's DELETE and PUT always arrive together; the server then keeps the rows instead of deleting them. Rejected operations are reported and dropped; 401 and 5xx keep the batch for a retry. Keep the server rules in step with the client's Zod schemas (both import `src/data/schema.ts`).
 - Tokens: `/api/sync/token` signs an Ed25519 JWT (`src/server/sync-token.ts`, `sub` = user id, `aud` = `oriel`, 15 minutes). Keys from `scripts/generate-sync-keys.mjs`; PowerSync gets the public key via `PS_` variables. Without the keys, sync is off and the app stays local.
