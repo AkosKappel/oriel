@@ -10,7 +10,7 @@ x-logging: &logging
 
 services:
   db:
-    image: postgres:18
+    image: postgres:19
     container_name: oriel-prod-db
     restart: unless-stopped
     # Logical replication is what the PowerSync Service reads changes from.
@@ -53,7 +53,7 @@ services:
 
   # Creates PowerSync's roles and storage database once the tables exist (safe to repeat).
   powersync-setup:
-    image: postgres:18
+    image: postgres:19
     restart: "no"
     logging: *logging
     environment:
@@ -183,7 +183,7 @@ services:
   # Nightly compressed dump of the app database into BACKUP_DIR on the host, kept for 14 days.
   # PowerSync's storage database is not backed up: the service rebuilds it from the app data.
   backup:
-    image: postgres:18
+    image: postgres:19
     container_name: oriel-prod-backup
     restart: unless-stopped
     deploy:
