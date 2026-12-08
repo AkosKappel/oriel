@@ -115,7 +115,7 @@ services:
 
   # Streams each user's spaces to their devices. Reached by browsers through nginx only.
   powersync:
-    image: journeyapps/powersync-service:1.27.2
+    image: journeyapps/powersync-service:1.29.1
     container_name: oriel-prod-powersync
     restart: unless-stopped
     command: ["start", "-r", "unified"]
@@ -152,7 +152,7 @@ services:
   # In front of the app and the sync service: one origin for both, the access log for the
   # traffic dashboard and CrowdSec, and the maintenance page (flag file maintenance/on).
   nginx:
-    image: nginx:1.30-alpine
+    image: nginx:1.31-alpine
     container_name: oriel-prod-nginx
     restart: unless-stopped
     logging: *logging

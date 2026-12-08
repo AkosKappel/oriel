@@ -27,7 +27,7 @@ services:
 
   # Sync service: streams each user's spaces to their devices (powersync/ holds its config).
   powersync:
-    image: journeyapps/powersync-service:1.27.2
+    image: journeyapps/powersync-service:1.29.1
     container_name: oriel-powersync
     restart: unless-stopped
     command: ["start", "-r", "unified"]
