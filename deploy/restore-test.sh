@@ -20,7 +20,7 @@ trap cleanup EXIT
 echo "Restoring $(basename "$dump") ($(du -h "$dump" | cut -f1))"
 docker run -d --name "$name" --network none --memory 512m \
   -e POSTGRES_PASSWORD=restore-test -e POSTGRES_DB=oriel \
-  postgres:18 >/dev/null
+  postgres:19 >/dev/null
 
 # Over TCP: during its first start the image runs a temporary server on the socket only.
 for _ in $(seq 1 60); do

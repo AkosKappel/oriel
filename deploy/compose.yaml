@@ -25,7 +25,7 @@ services:
       POSTGRES_USER: oriel
       POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
     volumes:
-      - dbdata:/var/lib/postgresql
+      - dbdata19:/var/lib/postgresql
     # No host port: only the app, PowerSync and the backup reach it. `docker compose exec db psql`.
     healthcheck:
       # Over TCP: on the first start the image runs a temporary socket-only server, which
@@ -222,7 +222,8 @@ services:
       - app-network
 
 volumes:
-  dbdata:
+  # PostgreSQL 19 data (postgres:19 mounts /var/lib/postgresql)
+  dbdata19:
 
 networks:
   app-network:
