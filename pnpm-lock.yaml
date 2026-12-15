@@ -201,8 +201,8 @@ importers:
         specifier: ^2.5.1
         version: 2.5.1
       '@powersync/web':
-        specifier: ^2.7.1
-        version: 2.7.1(@powersync/common@2.5.1)(@powersync/shared-internals@1.6.1(@powersync/common@2.5.1))
+        specifier: ^2.7.2
+        version: 2.7.2(@powersync/common@2.5.1)(@powersync/shared-internals@1.6.1(@powersync/common@2.5.1))
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
@@ -280,8 +280,8 @@ importers:
         specifier: ~1.65.2
         version: 1.65.2
       '@powersync/node':
-        specifier: ^1.3.2
-        version: 1.3.2(@powersync/common@2.5.1)(better-sqlite3@13.2.0)
+        specifier: ^1.4.1
+        version: 1.4.1(@powersync/common@2.5.1)(better-sqlite3@13.2.0)
       '@tanstack/devtools-vite':
         specifier: 0.8.7
         version: 0.8.7(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
@@ -1143,8 +1143,8 @@ packages:
   '@internationalized/string@3.2.10':
     resolution: {integrity: sha512-PDx6//vHSpRnHfxqMqto11zQvhsaU74O3mKv2F/0eicGZcl9NLjQmGlbHz/LsJh5tLKp4A4L7ZVTzN1/MmMTvA==}
 
-  '@journeyapps/wa-sqlite@2.0.10':
-    resolution: {integrity: sha512-6Wo5ZijOc4/6M9u+MDsJdW8zDCdrct/p+7LcG7S7CT5YKu42j6lshMfUvgtGYMaZeuH7rpQHULZupPTQFqbS0w==}
+  '@journeyapps/wa-sqlite@2.0.11':
+    resolution: {integrity: sha512-Q512rHgtqc9yjJW64T7gqmZc214lgAw9TdT6VrbeYn4MA2fmvKoyrLOZv7NT7NlJBPX2MDM+dF2pLnLLEaJW2w==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1524,8 +1524,8 @@ packages:
   '@powersync/common@2.5.1':
     resolution: {integrity: sha512-u9ZmcW3X1IIQz5OGGDViEXhDejbrWnepYkb0HWriLxravaAdookVizvVa7UrXDVChkyqztdwM13cCEHn+VD2BA==}
 
-  '@powersync/node@1.3.2':
-    resolution: {integrity: sha512-sbDsyQ6+jcQJAA1JXDHt8GoqfS1Tk8L2UUNv5hZJO3TW6n009UBZ63742XDgRCdTWOzI/OB7RkOPcFkj3jrC9w==}
+  '@powersync/node@1.4.1':
+    resolution: {integrity: sha512-uWu2zj9VgsjQ2KFLUcYleG3lb2Csyg68Ee6OikFm/zCu1yO6KNl3L8qUoLLTa08N8SNNZcCATQPzUJWdwXsN4A==}
     peerDependencies:
       '@powersync/common': ^2.5.1
       better-sqlite3: 12.x || 13.x
@@ -1541,8 +1541,8 @@ packages:
       '@powersync/common':
         optional: true
 
-  '@powersync/web@2.7.1':
-    resolution: {integrity: sha512-5bVW7SgNH/WjAFzeIrfkJL9xd5HvJyj/UJXLlk+VZ02mUVUWJznDJc2Esykhdkd7viDJllAgkYHGyCvHgGn19Q==}
+  '@powersync/web@2.7.2':
+    resolution: {integrity: sha512-5tjw1l7605WxqqboaNCDl+fmM8pchOEESALhCtKCfaea/xJy6sCwFnBv7hgsrUHNoHKAakMuhFZZORSGeOVhBQ==}
     hasBin: true
     peerDependencies:
       '@powersync/common': ^2.5.1
@@ -4091,7 +4091,7 @@ snapshots:
     dependencies:
       '@swc/helpers': 0.5.24
 
-  '@journeyapps/wa-sqlite@2.0.10': {}
+  '@journeyapps/wa-sqlite@2.0.11': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
@@ -4391,7 +4391,7 @@ snapshots:
 
   '@powersync/common@2.5.1': {}
 
-  '@powersync/node@1.3.2(@powersync/common@2.5.1)(better-sqlite3@13.2.0)':
+  '@powersync/node@1.4.1(@powersync/common@2.5.1)(better-sqlite3@13.2.0)':
     dependencies:
       '@powersync/common': 2.5.1
       '@powersync/shared-internals': 1.6.1(@powersync/common@2.5.1)
@@ -4404,9 +4404,9 @@ snapshots:
     optionalDependencies:
       '@powersync/common': 2.5.1
 
-  '@powersync/web@2.7.1(@powersync/common@2.5.1)(@powersync/shared-internals@1.6.1(@powersync/common@2.5.1))':
+  '@powersync/web@2.7.2(@powersync/common@2.5.1)(@powersync/shared-internals@1.6.1(@powersync/common@2.5.1))':
     dependencies:
-      '@journeyapps/wa-sqlite': 2.0.10
+      '@journeyapps/wa-sqlite': 2.0.11
       '@powersync/common': 2.5.1
       '@powersync/shared-internals': 1.6.1(@powersync/common@2.5.1)
       comlink: 4.4.2
