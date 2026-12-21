@@ -12,11 +12,13 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Supersede pull request runs, but let every main run finish so :latest is pushed in order.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:19
@@ -58,6 +60,7 @@ jobs:
   # mobile Chrome, with axe. CI only; locally the suite runs with one worker.
   e2e:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -91,6 +94,7 @@ jobs:
   # the local database; see backlog U-07). CI only, never on the server.
   lighthouse:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       # Pages render without the database; the settings only have to be valid.
       DATABASE_URL: postgres://lighthouse:unused@localhost:5432/none
@@ -128,28 +132,13 @@ jobs:
           path: .lighthouseci/
           include-hidden-files: true
 
+  # Builds and scans alongside the tests; only publishing waits for them.
   image:
-    needs: [check, e2e, lighthouse]
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
-        if: github.event_name == 'push'
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ghcr.io/akoskappel/oriel
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=sha
       # Build into the local Docker engine first, so the scan sees the exact image.
       - uses: docker/build-push-action@v7
         with:
@@ -168,9 +157,50 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
-      # Pull requests only build and scan; main also pushes to GHCR (from the build cache).
-      - if: github.event_name == 'push'
-        uses: docker/build-push-action@v7
+
+  # Pull requests only build and scan; main also builds, scans and pushes the image to GHCR.
+  publish:
+    if: github.event_name == 'push'
+    needs: [check, e2e, lighthouse, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/akoskappel/oriel
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha
+      # Scanned again here, so the pushed image is the one that passed: the cache may have been
+      # evicted or the runtime stage rebuilt since the early scan.
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: oriel:scan
+          cache-from: type=gha
+          # A cached runtime stage would keep an old apt upgrade and fail the scan on newly fixed CVEs.
+          no-cache-filters: runtime
+      # Pinned to a commit: this action's tags were hijacked in a 2026 supply-chain attack.
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: oriel:scan
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      # Reuses the local builder cache from the build above.
+      - uses: docker/build-push-action@v7
         with:
           context: .
           push: true
