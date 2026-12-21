@@ -9,7 +9,7 @@ set -a
 source .env
 set +a
 
-docker exec -i oriel-db psql -v ON_ERROR_STOP=1 -U oriel -d oriel \
+docker exec -i oriel-dev-db psql -v ON_ERROR_STOP=1 -U oriel -d oriel \
   -v role_password="$PS_ROLE_PASSWORD" -v storage_password="$PS_STORAGE_PASSWORD" \
   <scripts/powersync-roles.sql
 

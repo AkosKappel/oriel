@@ -3,7 +3,7 @@
 services:
   db:
     image: postgres:19
-    container_name: oriel-db
+    container_name: oriel-dev-db
     restart: unless-stopped
     # Logical replication is what PowerSync reads changes from (phase 7).
     command: ["postgres", "-c", "wal_level=logical"]
@@ -28,7 +28,7 @@ services:
   # Sync service: streams each user's spaces to their devices (powersync/ holds its config).
   powersync:
     image: journeyapps/powersync-service:1.31.1
-    container_name: oriel-powersync
+    container_name: oriel-dev-powersync
     restart: unless-stopped
     command: ["start", "-r", "unified"]
     depends_on:
