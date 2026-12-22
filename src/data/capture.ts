@@ -77,8 +77,7 @@ export function parseCapture(
 }
 
 export type AppendDraft =
-  | { list: Item; entries: string[] }
-  | { list: null; name: string }
+  { list: Item; entries: string[] } | { list: null; name: string }
 
 /**
  * Reads "+Groceries eggs, milk" (or "+Groceries" with entries on the next lines) as entries for a
