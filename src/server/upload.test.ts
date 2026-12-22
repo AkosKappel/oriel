@@ -580,6 +580,26 @@ describe.skipIf(!process.env.DATABASE_URL)('applyUpload', async () => {
     }
   })
 
+  it('never fails the batch over a value the database cannot store', async () => {
+    const nul = put('items', itemRow(aliceSpace, { title: 'Call\0 the vet' }))
+    const yearZero = put(
+      'items',
+      itemRow(aliceSpace, { created_at: '0000-01-01T00:00:00.000Z' }),
+    )
+    const good = put('items', itemRow(aliceSpace))
+
+    const result = await applyUpload(alice, [nul, yearZero, good])
+
+    expect(result).toEqual({
+      applied: 2,
+      skipped: 0,
+      rejected: [
+        { op: 'PUT', table: 'items', id: yearZero.id, reason: 'invalid' },
+      ],
+    })
+    expect((await findItem(nul.id)).title).toBe('Call the vet')
+  })
+
   it("keeps a list's entries when its move is refused", async () => {
     const list = put('items', itemRow(aliceSpace, { type: 'list', body: '' }))
     const entry = put('entries', entryRow(list.id, aliceSpace))

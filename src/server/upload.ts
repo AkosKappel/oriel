@@ -180,8 +180,20 @@ class Rejected extends Error {
 /** Unowned rows exist only on a device without an account; the claim re-sends them with a space. */
 const isUnowned = (data: Operation['data']) => data?.space_id == null
 
-function parse<T extends z.ZodType>(schema: T, data: unknown): z.output<T> {
-  const result = schema.safeParse(data ?? {})
+/** Postgres text cannot hold NUL characters (pasted or shared text may), so they are dropped. */
+const withoutNul = (data: Operation['data']) =>
+  Object.fromEntries(
+    Object.entries(data ?? {}).map(([key, value]) => [
+      key,
+      typeof value === 'string' ? value.replaceAll('\0', '') : value,
+    ]),
+  )
+
+function parse<T extends z.ZodType>(
+  schema: T,
+  data: Operation['data'],
+): z.output<T> {
+  const result = schema.safeParse(withoutNul(data))
   if (!result.success) throw new Rejected('invalid')
   return result.data
 }
@@ -278,7 +290,7 @@ export async function applyUpload(userId: string, operations: Operation[]) {
       } catch (error) {
         if (error instanceof Rejected) {
           rejected.push({ ...pick(operation), reason: error.reason })
-        } else if (isConstraintViolation(error)) {
+        } else if (isRefusedByDatabase(error)) {
           rejected.push({ ...pick(operation), reason: 'invalid' })
         } else {
           throw error
@@ -292,14 +304,15 @@ export async function applyUpload(userId: string, operations: Operation[]) {
 
 const pick = ({ op, table, id }: Operation) => ({ op, table, id })
 
-// Postgres class 23: integrity constraint violations (checks, foreign keys, not null).
-const isConstraintViolation = (error: unknown) => {
+// Postgres class 22 (values it cannot store) and class 23 (checks, foreign keys, not null). Sending
+// the same change again never helps, and an error would make the device retry its queue forever.
+const isRefusedByDatabase = (error: unknown) => {
   const { code, cause } = error as {
     code?: unknown
     cause?: { code?: unknown }
   }
   const sqlState = cause?.code ?? code
-  return typeof sqlState === 'string' && sqlState.startsWith('23')
+  return typeof sqlState === 'string' && /^2[23]/.test(sqlState)
 }
 
 /** Drizzle cannot run an UPDATE without values; a PATCH with no known fields changes nothing. */
