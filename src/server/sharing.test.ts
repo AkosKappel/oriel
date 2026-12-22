@@ -74,6 +74,22 @@ describe.skipIf(!process.env.DATABASE_URL)('sharing', async () => {
     expect((await sharing.describeInvite(token))?.state).toBe('used')
   })
 
+  it('keeps a used invite used when the account that accepted it is deleted', async () => {
+    const anna = await newUser('Anna')
+    const ben = await newUser('Ben')
+    const cleo = await newUser('Cleo')
+    const family = await newSpace(anna, 'Family')
+    const token = await sharing.createInvite(anna, family, 'editor')
+    await sharing.acceptInvite(ben, token)
+
+    await db.delete(user).where(eq(user.id, ben))
+
+    await expect(sharing.acceptInvite(cleo, token)).rejects.toThrow(
+      'already been used',
+    )
+    expect(await sharing.listInvites(anna, family)).toEqual([])
+  })
+
   it('stores only a hash of the token and refuses unknown or expired links', async () => {
     const anna = await newUser('Anna')
     const ben = await newUser('Ben')

@@ -196,7 +196,7 @@ export async function listInvites(actorId: string, spaceId: string) {
       .where(
         and(
           eq(invite.spaceId, spaceId),
-          isNull(invite.acceptedBy),
+          isNull(invite.acceptedAt),
           gt(invite.expiresAt, new Date()),
         ),
       )
@@ -255,6 +255,7 @@ export async function revokeInvite(actorId: string, inviteId: string) {
   })
 }
 
+// `acceptedAt` says whether an invite was used: `acceptedBy` empties when that account is deleted.
 async function findInvite(tx: Tx | typeof db, token: string) {
   const [found] = await tx
     .select({
@@ -262,7 +263,7 @@ async function findInvite(tx: Tx | typeof db, token: string) {
       spaceId: invite.spaceId,
       role: invite.role,
       expiresAt: invite.expiresAt,
-      acceptedBy: invite.acceptedBy,
+      acceptedAt: invite.acceptedAt,
       spaceName: space.name,
       inviterName: user.name,
     })
@@ -281,7 +282,7 @@ export async function describeInvite(token: string) {
     spaceName: found.spaceName,
     inviterName: found.inviterName,
     role: found.role,
-    state: found.acceptedBy
+    state: found.acceptedAt
       ? ('used' as const)
       : found.expiresAt <= new Date()
         ? ('expired' as const)
@@ -295,7 +296,7 @@ export async function acceptInvite(actorId: string, token: string) {
     const found = await findInvite(tx, token)
     if (!found) throw new SharingError(m.err_invite_invalid())
     if (await roleOf(tx, found.spaceId, actorId)) return found.spaceId
-    if (found.acceptedBy) {
+    if (found.acceptedAt) {
       throw new SharingError(m.err_invite_used())
     }
     if (found.expiresAt <= new Date()) {
@@ -305,7 +306,7 @@ export async function acceptInvite(actorId: string, token: string) {
     const [claimed] = await tx
       .update(invite)
       .set({ acceptedBy: actorId, acceptedAt: new Date() })
-      .where(and(eq(invite.id, found.id), isNull(invite.acceptedBy)))
+      .where(and(eq(invite.id, found.id), isNull(invite.acceptedAt)))
       .returning({ id: invite.id })
     if (!claimed) {
       throw new SharingError(m.err_invite_used())
@@ -328,7 +329,7 @@ const dropOpenInvites = (tx: Tx, spaceId: string, creatorId: string) =>
       and(
         eq(invite.spaceId, spaceId),
         eq(invite.createdBy, creatorId),
-        isNull(invite.acceptedBy),
+        isNull(invite.acceptedAt),
       ),
     )
 
