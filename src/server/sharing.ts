@@ -1,15 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
-import {
-  and,
-  count,
-  desc,
-  eq,
-  gt,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-} from 'drizzle-orm'
+import { and, count, desc, eq, gt, inArray, isNull, lt } from 'drizzle-orm'
 import { z } from 'zod'
 import { formatLocale } from '#/lib/locale'
 import { m } from '#/paraglide/messages.js'
@@ -23,6 +13,7 @@ import {
   spaceMember,
   user,
 } from '#/server/db/schema'
+import { createRateLimit } from '#/server/rate-limit'
 
 // Sharing rules. Everything here runs on the server with the signed-in user as `actorId`; the
 // server functions in sharing-functions.ts are thin wrappers. Who may do what:
@@ -45,7 +36,12 @@ export type MemberRole = 'owner' | 'editor' | 'viewer'
 const inviteLifetimeDays = 7
 const activityDays = 90
 // Only confirmed addresses may email invites, and at most this many a day, so Oriel is no spam relay.
-const emailedInvitesPerDay = 20
+// Counted apart from the invite rows, which go when an invite is revoked or its space deleted. In
+// memory, so a restart resets it; a table is the upgrade if that is ever not enough.
+const emailedInviteLimit = createRateLimit({
+  windowMs: 24 * 3600 * 1000,
+  max: 20,
+})
 
 /** A refusal the user should read, as opposed to a failure. */
 export class SharingError extends Error {}
@@ -161,19 +157,6 @@ export async function createInvite(
       if (!actor?.emailVerified) {
         throw new SharingError(m.err_email_unverified())
       }
-      const [{ sent }] = await tx
-        .select({ sent: count() })
-        .from(invite)
-        .where(
-          and(
-            eq(invite.createdBy, actorId),
-            isNotNull(invite.email),
-            gt(invite.createdAt, new Date(Date.now() - 86_400_000)),
-          ),
-        )
-      if (sent >= emailedInvitesPerDay) {
-        throw new SharingError(m.err_too_many_invites())
-      }
     }
     const [found] = await tx
       .select({ personalOwnerId: space.personalOwnerId })
@@ -181,6 +164,9 @@ export async function createInvite(
       .where(eq(space.id, spaceId))
     if (found.personalOwnerId) {
       throw new SharingError(m.err_personal_private())
+    }
+    if (parsedEmail && !emailedInviteLimit(actorId).allowed) {
+      throw new SharingError(m.err_too_many_invites())
     }
     const token = randomBytes(32).toString('base64url')
     await tx.insert(invite).values({

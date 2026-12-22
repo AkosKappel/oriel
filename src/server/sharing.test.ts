@@ -114,6 +114,10 @@ describe.skipIf(!process.env.DATABASE_URL)('sharing', async () => {
     for (let sent = 1; sent < 20; sent++) {
       await sharing.createInvite(anna, family, 'viewer', `${sent}@example.com`)
     }
+    // Revoking them does not make room for more.
+    for (const { id } of await sharing.listInvites(anna, family)) {
+      await sharing.revokeInvite(anna, id)
+    }
     await expect(
       sharing.createInvite(anna, family, 'viewer', 'one@too-many.com'),
     ).rejects.toThrow('a lot of invites')
