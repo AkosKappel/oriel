@@ -531,7 +531,7 @@ describe.skipIf(!process.env.DATABASE_URL)('applyUpload', async () => {
       { op: 'PUT', table: 'items', id, data: row },
     ]
     try {
-      // Out of the personal space (sharing one note): its history comes along.
+      // Out of the personal space (sharing one note): its earlier texts are not shared.
       const note = put(
         'items',
         itemRow(aliceSpace, { type: 'note', body: 'v1' }),
@@ -548,7 +548,7 @@ describe.skipIf(!process.env.DATABASE_URL)('applyUpload', async () => {
       )
       expect(moved.rejected).toEqual([])
       expect(await findItem(note.id)).toMatchObject({ spaceId: home })
-      expect(await versions(note.id)).toBe(2)
+      expect(await versions(note.id)).toBe(1)
 
       // From one shared space to another: the old space's log and texts stay behind.
       await applyUpload(alice, [

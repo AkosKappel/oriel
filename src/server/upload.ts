@@ -371,20 +371,14 @@ async function isAssignable(
 }
 
 /**
- * An item that changes space leaves the old space's log behind, so its members no longer see
- * it. Earlier texts go with it only out of a personal space, where all of them are the mover's.
+ * An item that changes space leaves its log and earlier texts behind: the new members get the item
+ * as it is now, not drafts nobody meant to share.
  */
 async function leaveSpace(tx: Tx, itemId: string, from: string) {
   await tx
     .delete(activity)
     .where(and(eq(activity.itemId, itemId), eq(activity.spaceId, from)))
-  const [old] = await tx
-    .select({ personalOwnerId: space.personalOwnerId })
-    .from(space)
-    .where(eq(space.id, from))
-  if (!old?.personalOwnerId) {
-    await tx.delete(noteVersion).where(eq(noteVersion.itemId, itemId))
-  }
+  await tx.delete(noteVersion).where(eq(noteVersion.itemId, itemId))
 }
 
 async function applyOperation(
