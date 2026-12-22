@@ -6,7 +6,11 @@ const secretPaths = [
 
 /** The path as it may be logged: the query string dropped (search text), tokens masked. */
 export function loggablePath(url: string) {
-  const { pathname } = new URL(url)
+  return maskTokens(new URL(url).pathname)
+}
+
+/** The path with the tokens in it masked. */
+export function maskTokens(pathname: string) {
   return secretPaths.reduce(
     (path, pattern) => path.replace(pattern, '$1:token'),
     pathname,

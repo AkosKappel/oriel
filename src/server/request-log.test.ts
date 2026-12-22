@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { loggablePath } from '#/server/request-log'
+import { loggablePath, maskTokens } from '#/server/request-log'
 
 describe('loggablePath', () => {
   it('drops the query string', () => {
@@ -15,6 +15,11 @@ describe('loggablePath', () => {
         'http://localhost/api/auth/reset-password/abc123?callbackURL=%2F',
       ),
     ).toBe('/api/auth/reset-password/:token')
+  })
+
+  it('masks a bare path, as browsers report it', () => {
+    expect(maskTokens('/invite/abc123')).toBe('/invite/:token')
+    expect(maskTokens('/account')).toBe('/account')
   })
 
   it('keeps other paths', () => {

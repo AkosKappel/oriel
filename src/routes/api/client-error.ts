@@ -1,12 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { createRateLimit } from '#/server/rate-limit'
+import { maskTokens } from '#/server/request-log'
 
 const reportSchema = z.object({
   where: z.string().max(100),
   message: z.string().max(1000),
   stack: z.string().max(4000).optional(),
-  path: z.string().max(500),
+  // A page's address can hold a token (an invite link).
+  path: z.string().max(500).transform(maskTokens),
 })
 
 // Anyone can call this, signed in or not, so it is limited per address and only ever logs.
