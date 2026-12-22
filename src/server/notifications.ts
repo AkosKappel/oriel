@@ -8,6 +8,7 @@ import {
   isNull,
   lte,
   ne,
+  notInArray,
   or,
 } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
@@ -110,6 +111,26 @@ export async function changesFor(userId: string, after: Date, until: Date) {
     )
     .orderBy(desc(activity.at))
   return rows.map(({ at, ...row }) => ({ ...row, at: at.toISOString() }))
+}
+
+// Each device is a request from the shared job, so a user keeps only the ones added last.
+const maxDevices = 20
+
+export async function keepLatestDevices(userId: string) {
+  const latest = db
+    .select({ id: pushSubscription.id })
+    .from(pushSubscription)
+    .where(eq(pushSubscription.userId, userId))
+    .orderBy(desc(pushSubscription.createdAt))
+    .limit(maxDevices)
+  await db
+    .delete(pushSubscription)
+    .where(
+      and(
+        eq(pushSubscription.userId, userId),
+        notInArray(pushSubscription.id, latest),
+      ),
+    )
 }
 
 const localeOf = (value: string): Locale => (isLocale(value) ? value : 'en')

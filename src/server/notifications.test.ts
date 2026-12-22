@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import * as webpush from 'web-push'
 import {
   changesMessage,
+  isPushEndpoint,
   localClock,
   reminderMessage,
 } from './notification-rules'
@@ -13,6 +14,34 @@ vi.mock('web-push', async (importOriginal) => ({
   ...(await importOriginal<typeof import('web-push')>()),
   sendNotification: vi.fn(),
 }))
+
+describe('isPushEndpoint', () => {
+  it('accepts the push services of browsers', () => {
+    for (const endpoint of [
+      'https://fcm.googleapis.com/fcm/send/abc',
+      'https://updates.push.services.mozilla.com/wpush/v2/abc',
+      'https://web.push.apple.com/abc',
+      'https://wns2-par02p.notify.windows.com/w/?token=abc',
+    ]) {
+      expect(isPushEndpoint(endpoint)).toBe(true)
+    }
+  })
+
+  it('refuses any other address', () => {
+    for (const endpoint of [
+      'https://db:5432/',
+      'https://192.168.1.1/',
+      'http://fcm.googleapis.com/fcm/send/abc',
+      'https://fcm.googleapis.com:8443/',
+      'https://fcm.googleapis.com@evil.example/',
+      'https://evilpush.apple.com.example/',
+      'https://notpush.apple.com/',
+      'not a url',
+    ]) {
+      expect(isPushEndpoint(endpoint)).toBe(false)
+    }
+  })
+})
 
 describe('localClock', () => {
   it('reads the day and hour in a time zone', () => {
@@ -102,7 +131,9 @@ describe.skipIf(!process.env.DATABASE_URL)('runNotifications', async () => {
   const { db } = await import('#/server/db')
   const { items, pushSubscription, user } = await import('#/server/db/schema')
   const { ensurePersonalSpace } = await import('#/server/spaces')
-  const { dueTasks, runNotifications } = await import('#/server/notifications')
+  const { dueTasks, keepLatestDevices, runNotifications } = await import(
+    '#/server/notifications'
+  )
 
   // The push service is the network; what web-push is asked to send is checked instead.
   const send = vi.mocked(webpush.sendNotification).mockResolvedValue({
@@ -151,6 +182,32 @@ describe.skipIf(!process.env.DATABASE_URL)('runNotifications', async () => {
     ])
     // Only members of the space get its tasks.
     expect(await dueTasks('someone-else', '2026-10-30')).toEqual([])
+  })
+
+  it('keeps only the 20 devices a user added last', async () => {
+    const devices = Array.from({ length: 22 }, (_, n) => ({
+      userId,
+      endpoint: `https://push.example.com/${crypto.randomUUID()}`,
+      p256dh: 'key',
+      auth: 'auth',
+      timeZone: 'UTC',
+      createdAt: new Date(2026, 9, 1, 0, n),
+    }))
+    await db.insert(pushSubscription).values(devices)
+
+    await keepLatestDevices(userId)
+
+    const kept = await db
+      .select({ endpoint: pushSubscription.endpoint })
+      .from(pushSubscription)
+      .where(eq(pushSubscription.userId, userId))
+    expect(kept.map(({ endpoint }) => endpoint).sort()).toEqual(
+      devices
+        .slice(2)
+        .map(({ endpoint }) => endpoint)
+        .sort(),
+    )
+    await db.delete(pushSubscription).where(eq(pushSubscription.userId, userId))
   })
 
   it('sends once a day from 08:00 in the device time zone', async () => {

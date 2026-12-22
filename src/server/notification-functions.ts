@@ -6,7 +6,8 @@ import { m } from '#/paraglide/messages.js'
 import { getLocale } from '#/paraglide/runtime.js'
 import { db } from '#/server/db'
 import { pushSubscription } from '#/server/db/schema'
-import { localClock } from '#/server/notification-rules'
+import { isPushEndpoint, localClock } from '#/server/notification-rules'
+import { keepLatestDevices } from '#/server/notifications'
 import { signedIn } from '#/server/signed-in'
 
 // Settings, Notifications. Offered only when the server has a VAPID key pair. A device is
@@ -42,7 +43,7 @@ export const saveSubscription = createServerFn({ method: 'POST' })
   .middleware([signedIn])
   .validator(
     choices.extend({
-      endpoint: z.url().max(2000),
+      endpoint: z.string().max(2000).refine(isPushEndpoint),
       keys: z.object({
         p256dh: z.string().min(1).max(200),
         auth: z.string().min(1).max(100),
@@ -80,6 +81,7 @@ export const saveSubscription = createServerFn({ method: 'POST' })
           changesSince: sql`case when ${pushSubscription.changes} then ${pushSubscription.changesSince} else now() end`,
         },
       })
+    await keepLatestDevices(context.userId)
   })
 
 /**

@@ -5,6 +5,30 @@ import type { Locale } from '#/paraglide/runtime.js'
 
 // What notifications say and when it is morning: pure, so it is tested without a server.
 
+// The push services of Chrome, Edge, Firefox and Safari; other Chromium browsers use Google's.
+const pushServices = [
+  'fcm.googleapis.com',
+  'push.services.mozilla.com',
+  'push.apple.com',
+  'notify.windows.com',
+]
+
+/**
+ * Whether an address belongs to a browser's push service. The server sends requests to it, so any
+ * other host would let a user reach the internal network or stall the job for everyone.
+ */
+export function isPushEndpoint(endpoint: string) {
+  if (!URL.canParse(endpoint)) return false
+  const { protocol, hostname, port } = new URL(endpoint)
+  return (
+    protocol === 'https:' &&
+    port === '' &&
+    pushServices.some(
+      (service) => hostname === service || hostname.endsWith(`.${service}`),
+    )
+  )
+}
+
 /** The day and hour at `now` in a time zone, or null for a zone this server does not know. */
 export function localClock(now: Date, timeZone: string) {
   try {
