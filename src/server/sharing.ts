@@ -320,6 +320,18 @@ export async function acceptInvite(actorId: string, token: string) {
   })
 }
 
+/** Links made by someone who is no longer an owner stop working, or they could let themselves back in. */
+const dropOpenInvites = (tx: Tx, spaceId: string, creatorId: string) =>
+  tx
+    .delete(invite)
+    .where(
+      and(
+        eq(invite.spaceId, spaceId),
+        eq(invite.createdBy, creatorId),
+        isNull(invite.acceptedBy),
+      ),
+    )
+
 export async function setMemberRole(
   actorId: string,
   spaceId: string,
@@ -344,6 +356,7 @@ export async function setMemberRole(
       .where(
         and(eq(spaceMember.spaceId, spaceId), eq(spaceMember.userId, memberId)),
       )
+    if (parsedRole !== 'owner') await dropOpenInvites(tx, spaceId, memberId)
   })
 }
 
@@ -372,6 +385,7 @@ export async function removeMember(
       .where(
         and(eq(spaceMember.spaceId, spaceId), eq(spaceMember.userId, memberId)),
       )
+    await dropOpenInvites(tx, spaceId, memberId)
   })
 }
 

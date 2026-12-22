@@ -172,6 +172,31 @@ describe.skipIf(!process.env.DATABASE_URL)('sharing', async () => {
     expect((await roleOf(family, ben))?.role).toBe('owner')
   })
 
+  it('ends the open invites of an owner who is removed or demoted', async () => {
+    const anna = await newUser('Anna')
+    const ben = await newUser('Ben')
+    const family = await newSpace(anna, 'Family')
+    const annas = await sharing.createInvite(anna, family, 'editor')
+    const joinAsOwner = async () => {
+      const token = await sharing.createInvite(anna, family, 'editor')
+      await sharing.acceptInvite(ben, token)
+      await sharing.setMemberRole(anna, family, ben, 'owner')
+      return sharing.createInvite(ben, family, 'editor')
+    }
+
+    const beforeRemoval = await joinAsOwner()
+    await sharing.removeMember(anna, family, ben)
+    await expect(sharing.acceptInvite(ben, beforeRemoval)).rejects.toThrow()
+    expect(await roleOf(family, ben)).toBeUndefined()
+
+    const beforeDemotion = await joinAsOwner()
+    await sharing.setMemberRole(anna, family, ben, 'viewer')
+    expect(await sharing.describeInvite(beforeDemotion)).toBeNull()
+
+    // Other owners' links keep working.
+    expect((await sharing.describeInvite(annas))?.state).toBe('open')
+  })
+
   it('keeps an owner when two owners demote each other at the same moment', async () => {
     const pairs = await Promise.all(
       Array.from({ length: 10 }, async () => {
