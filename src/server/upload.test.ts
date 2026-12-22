@@ -600,6 +600,26 @@ describe.skipIf(!process.env.DATABASE_URL)('applyUpload', async () => {
     expect((await findItem(nul.id)).title).toBe('Call the vet')
   })
 
+  it('moves entries the device moving their list did not know about', async () => {
+    const { createSharedSpace } = await import('#/server/sharing')
+    const { space } = await import('#/server/db/schema')
+    const target = await createSharedSpace(alice, 'Target')
+    const list = put('items', itemRow(aliceSpace, { type: 'list' }))
+    const entry = put('entries', entryRow(list.id, aliceSpace))
+    await applyUpload(alice, [list, entry])
+
+    await applyUpload(alice, [
+      put('items', { ...list.data, space_id: target }, list.id),
+    ])
+
+    const [moved] = await db
+      .select()
+      .from(entries)
+      .where(eq(entries.id, entry.id))
+    expect(moved.spaceId).toBe(target)
+    await db.delete(space).where(eq(space.id, target))
+  })
+
   it("keeps a list's entries when its move is refused", async () => {
     const list = put('items', itemRow(aliceSpace, { type: 'list', body: '' }))
     const entry = put('entries', entryRow(list.id, aliceSpace))

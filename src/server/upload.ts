@@ -438,6 +438,13 @@ async function applyOperation(
         .insert(items)
         .values({ id, createdBy: userId, ...values })
         .onConflictDoUpdate({ target: items.id, set: values })
+      if (existing && existing.spaceId !== row.space_id) {
+        // Also the entries the mover's device had not received yet, so it does not re-send them.
+        await tx
+          .update(entries)
+          .set({ spaceId: row.space_id })
+          .where(eq(entries.itemId, id))
+      }
       if (!existing) await log(row.space_id, id, null, 'added')
       await recordVersion(tx, id, row.body, userId)
       return 'applied'
