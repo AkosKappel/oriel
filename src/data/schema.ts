@@ -188,9 +188,6 @@ export const entryTextSchema = z
   .min(1, { error: () => m.invalid_text_missing() })
   .max(500, { error: () => m.invalid_entry_long() })
 
-/** How many entries a new list can start with; more can be added to it later. */
-export const newEntriesLimit = 500
-
 export const newItemSchema = z
   .object({
     type: z.enum(itemTypes),
@@ -198,7 +195,7 @@ export const newItemSchema = z
     body: bodySchema.default(''),
     entries: z
       .array(entryTextSchema)
-      .max(newEntriesLimit, { error: () => m.invalid_entries_many() })
+      .max(500, { error: () => m.invalid_entries_many() })
       .default([]),
   })
   .refine((item) => item.type === 'list' || item.entries.length === 0, {

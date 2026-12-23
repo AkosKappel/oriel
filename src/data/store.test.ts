@@ -177,9 +177,10 @@ describe('organizing items', () => {
 
     const copyId = await store.duplicateItem(id, (title) => title)
 
-    const copied = store.entries.toArray
-      .filter((entry) => entry.item_id === copyId)
-      .sort((a, b) => a.position - b.position)
+    const copied = await database.getAll<{ text: string }>(
+      'SELECT text FROM entries WHERE item_id = ? ORDER BY position',
+      [copyId],
+    )
     expect(copied.map((entry) => entry.text)).toEqual(texts)
   })
 

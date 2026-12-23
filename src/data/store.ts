@@ -20,7 +20,6 @@ import {
   itemSchema,
   memberSchema,
   type NewItem,
-  newEntriesLimit,
   newItemSchema,
   type Owner,
   type Priority,
@@ -166,6 +165,47 @@ export function createStore(database: CommonPowerSyncDatabase) {
       entries().insert(rows)
     })
     return rows.map((row) => row.id)
+  }
+
+  /** Stores an item and its entries in one transaction, in the given order. */
+  async function insertItem(
+    { type, title, body, entries: texts }: Required<NewItem>,
+    dueOn: string | null,
+    chosenSpaceId: string | undefined,
+  ) {
+    // A shared space when capturing into one, otherwise the owner's personal space.
+    const spaceId = chosenSpaceId ?? owner?.spaceId ?? null
+    const id = crypto.randomUUID()
+    const timestamp = now()
+    await inTransaction(() => {
+      items.insert({
+        id,
+        space_id: spaceId,
+        created_by: owner?.userId ?? null,
+        type,
+        title,
+        body,
+        completed_at: null,
+        completed_by: null,
+        pinned_at: null,
+        priority: 0,
+        status: null,
+        due_on: dueOn,
+        repeat: null,
+        snoozed_until: null,
+        assigned_to: null,
+        labels: null,
+        archived_at: null,
+        deleted_at: null,
+        deleted_by: null,
+        created_at: timestamp,
+        updated_at: timestamp,
+      })
+      if (texts.length > 0) {
+        entries().insert(newEntries(id, spaceId, texts, timestamp))
+      }
+    })
+    return id
   }
 
   const store = {
@@ -342,41 +382,11 @@ export function createStore(database: CommonPowerSyncDatabase) {
       input: NewItem,
       options: { spaceId?: string; dueOn?: string } = {},
     ) {
-      const { type, title, body, entries: texts } = newItemSchema.parse(input)
-      const dueOn = dueSchema.parse(options.dueOn ?? null)
-      // A shared space when capturing into one, otherwise the owner's personal space.
-      const spaceId = options.spaceId ?? owner?.spaceId ?? null
-      const id = crypto.randomUUID()
-      const timestamp = now()
-      await inTransaction(() => {
-        items.insert({
-          id,
-          space_id: spaceId,
-          created_by: owner?.userId ?? null,
-          type,
-          title,
-          body,
-          completed_at: null,
-          completed_by: null,
-          pinned_at: null,
-          priority: 0,
-          status: null,
-          due_on: dueOn,
-          repeat: null,
-          snoozed_until: null,
-          assigned_to: null,
-          labels: null,
-          archived_at: null,
-          deleted_at: null,
-          deleted_by: null,
-          created_at: timestamp,
-          updated_at: timestamp,
-        })
-        if (texts.length > 0) {
-          entries().insert(newEntries(id, spaceId, texts, timestamp))
-        }
-      })
-      return id
+      return insertItem(
+        newItemSchema.parse(input),
+        dueSchema.parse(options.dueOn ?? null),
+        options.spaceId,
+      )
     },
 
     /**
@@ -387,23 +397,24 @@ export function createStore(database: CommonPowerSyncDatabase) {
     async duplicateItem(id: string, copyTitle: (title: string) => string) {
       const source = items.get(id)
       if (!source) throw new Error('No such item')
-      const texts = entries()
-        .toArray.filter((entry) => entry.item_id === id)
-        .sort((a, b) => a.position - b.position)
-        .map((entry) => entry.text)
-      const copy = await store.createItem(
+      // From SQLite: right after a large write, the collection holds only part of a long list.
+      const rows = await database.getAll<{ text: string }>(
+        'SELECT text FROM entries WHERE item_id = ? ORDER BY position, created_at',
+        [id],
+      )
+      // Not `createItem`: the limit on a new list's entries is for pasted text, and a list may have
+      // grown past it. All rows go in together, as positions come from the rows already there.
+      return insertItem(
         {
           type: source.type,
           // Room for the suffix within the 200-character limit.
-          title: copyTitle(source.title.slice(0, 185)),
+          title: titleSchema.parse(copyTitle(source.title.slice(0, 185))),
           body: source.body,
-          entries: texts.slice(0, newEntriesLimit),
+          entries: rows.map((row) => row.text),
         },
-        { spaceId: source.space_id ?? undefined },
+        null,
+        source.space_id ?? undefined,
       )
-      const rest = texts.slice(newEntriesLimit)
-      if (rest.length > 0) await store.addEntries(copy, rest)
-      return copy
     },
 
     async updateItem(id: string, changes: { title?: string; body?: string }) {
