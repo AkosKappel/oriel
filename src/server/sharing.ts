@@ -395,6 +395,10 @@ export async function removeMember(
  * not remove them: spaces where the user is the only member are deleted here. A space the user
  * is the only owner of while others still use it is not handed over silently; the deletion is
  * refused until someone else is made owner (the same rule as leaving).
+ *
+ * The personal space goes here too, before the user: in one statement with the user, Postgres can
+ * check its items after the space is gone and refuse, depending on the order the foreign keys were
+ * created in (a restored backup has another one).
  */
 export async function releaseSpaces(userId: string) {
   await db.transaction(async (tx) => {
@@ -435,5 +439,6 @@ export async function releaseSpaces(userId: string) {
       )
     }
     if (alone.length > 0) await tx.delete(space).where(inArray(space.id, alone))
+    await tx.delete(space).where(eq(space.personalOwnerId, userId))
   })
 }

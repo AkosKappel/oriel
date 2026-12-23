@@ -4,7 +4,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 // Needs the database (`docker compose up -d db` and `pnpm db:migrate`).
 describe.skipIf(!process.env.DATABASE_URL)('sharing', async () => {
   const { db } = await import('#/server/db')
-  const { invite, space, spaceMember, user } = await import(
+  const { invite, items, space, spaceMember, user } = await import(
     '#/server/db/schema'
   )
   const { ensurePersonalSpace } = await import('#/server/spaces')
@@ -263,6 +263,28 @@ describe.skipIf(!process.env.DATABASE_URL)('sharing', async () => {
     await sharing.releaseSpaces(anna)
     expect(await exists(solo)).toBe(false)
     expect(await exists(family)).toBe(true)
+  })
+
+  it('takes the personal space along, so its owner can be deleted', async () => {
+    const anna = await newUser('Anna')
+    const personal = await ensurePersonalSpace(anna)
+    // Several columns naming the user are what made the deletion fail.
+    await db.insert(items).values({
+      id: crypto.randomUUID(),
+      spaceId: personal,
+      type: 'task',
+      title: 'Call the vet',
+      createdBy: anna,
+      completedBy: anna,
+      completedAt: new Date(),
+    })
+
+    await sharing.releaseSpaces(anna)
+    await db.delete(user).where(eq(user.id, anna))
+
+    expect(
+      await db.select().from(items).where(eq(items.spaceId, personal)),
+    ).toEqual([])
   })
 
   it('keeps personal spaces private', async () => {

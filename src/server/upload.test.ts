@@ -9,6 +9,7 @@ describe.skipIf(!process.env.DATABASE_URL)('applyUpload', async () => {
     '#/server/db/schema'
   )
   const { ensurePersonalSpace } = await import('#/server/spaces')
+  const { releaseSpaces } = await import('#/server/sharing')
   const { applyUpload } = await import('#/server/upload')
 
   const users: string[] = []
@@ -32,8 +33,10 @@ describe.skipIf(!process.env.DATABASE_URL)('applyUpload', async () => {
   })
 
   afterAll(async () => {
-    // Spaces, memberships, items and entries go with the users (on delete cascade).
-    for (const id of users) await db.delete(user).where(eq(user.id, id))
+    for (const id of users) {
+      await releaseSpaces(id)
+      await db.delete(user).where(eq(user.id, id))
+    }
   })
 
   const now = '2026-10-27T12:00:00.000Z'
