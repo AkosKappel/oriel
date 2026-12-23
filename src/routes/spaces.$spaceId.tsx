@@ -10,6 +10,7 @@ import type { Member, MemberRole } from '#/data/schema'
 import { useAccount } from '#/lib/account'
 import { type ActivitySentence, describeActivity } from '#/lib/activity'
 import { formatShortDate, formatWhen } from '#/lib/dates'
+import { appPage } from '#/lib/seo'
 import { type SpaceView, useSpaces } from '#/lib/spaces'
 import { m } from '#/paraglide/messages.js'
 import {
@@ -25,6 +26,7 @@ import {
 
 export const Route = createFileRoute('/spaces/$spaceId')({
   ssr: false,
+  head: () => appPage(m.spaces_title()),
   component: SpacePage,
 })
 
@@ -160,7 +162,7 @@ function MemberRow({
     <li className="flex flex-col">
       <span className="font-serif text-lg">
         {member.member_name}
-        {isMe && <span className="text-muted-foreground"> (you)</span>}
+        {isMe && <span className="text-muted-foreground"> ({m.you()})</span>}
       </span>
       {canManage ? (
         <div className="flex flex-wrap items-center gap-x-4">
@@ -191,7 +193,7 @@ function MemberRow({
                         memberId: member.user_id,
                       },
                     }),
-                  `${member.member_name} was removed.`,
+                  m.space_member_removed({ name: member.member_name }),
                 )
               }
               className={`${textButton} hover:text-destructive`}
@@ -260,8 +262,12 @@ function Invites({ spaceId }: { spaceId: string }) {
         .catch(() => {})
       return
     }
-    await navigator.clipboard.writeText(url)
-    toast(m.space_link_copied())
+    try {
+      await navigator.clipboard.writeText(url)
+      toast(m.space_link_copied())
+    } catch {
+      toast(m.copy_blocked())
+    }
   }
 
   return (

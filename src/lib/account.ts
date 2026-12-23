@@ -185,7 +185,9 @@ export async function signOut() {
     await new Promise((resolve) => setTimeout(resolve, 250))
   }
   await stopNotifications()
-  await (await loadAuth()).signOut()
+  // Without this, a failing server would leave the session open on a device that looks signed out.
+  const { error } = await (await loadAuth()).signOut()
+  if (error) throw new Error(`Could not sign out (${error.status})`)
   write(null)
   await (await loadClient()).database.disconnectAndClear()
 }

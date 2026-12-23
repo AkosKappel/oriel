@@ -107,18 +107,8 @@ export const statusSchema = z.enum(['in_progress', 'waiting']).nullable()
 /** A calendar day (`2026-10-30`), not a moment: due "on Friday" stays Friday in every time zone. */
 export const dueSchema = z.iso.date().nullable()
 
-export const repeatChoices = [
-  { value: 'never', label: 'Never' },
-  { value: 'daily', label: 'Daily' },
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'monthly', label: 'Monthly' },
-] as const
-
 export const repeatSchema = z.enum(['daily', 'weekly', 'monthly']).nullable()
 export type Repeat = NonNullable<z.infer<typeof repeatSchema>>
-
-export const statusLabel = (status: TaskStatus) =>
-  taskStatuses.find(({ value }) => value === status)?.label
 
 export const itemSchema = z.object({
   id: z.string(),
@@ -198,6 +188,9 @@ export const entryTextSchema = z
   .min(1, { error: () => m.invalid_text_missing() })
   .max(500, { error: () => m.invalid_entry_long() })
 
+/** How many entries a new list can start with; more can be added to it later. */
+export const newEntriesLimit = 500
+
 export const newItemSchema = z
   .object({
     type: z.enum(itemTypes),
@@ -205,7 +198,7 @@ export const newItemSchema = z
     body: bodySchema.default(''),
     entries: z
       .array(entryTextSchema)
-      .max(500, { error: () => m.invalid_entries_many() })
+      .max(newEntriesLimit, { error: () => m.invalid_entries_many() })
       .default([]),
   })
   .refine((item) => item.type === 'list' || item.entries.length === 0, {

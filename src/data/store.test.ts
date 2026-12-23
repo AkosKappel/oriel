@@ -170,6 +170,19 @@ describe('organizing items', () => {
     ])
   })
 
+  it('duplicates a list longer than a new list may start with', async () => {
+    const id = await store.createItem({ type: 'list', title: 'Long' })
+    const texts = Array.from({ length: 501 }, (_, i) => `Entry ${i}`)
+    await store.addEntries(id, texts)
+
+    const copyId = await store.duplicateItem(id, (title) => title)
+
+    const copied = store.entries.toArray
+      .filter((entry) => entry.item_id === copyId)
+      .sort((a, b) => a.position - b.position)
+    expect(copied.map((entry) => entry.text)).toEqual(texts)
+  })
+
   it('sets and clears a due day, rejecting anything but a calendar day', async () => {
     const id = await store.createItem({ type: 'task', title: 'Pay rent' })
     expect(store.items.get(id)?.due_on).toBeNull()

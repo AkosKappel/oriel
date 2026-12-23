@@ -20,6 +20,7 @@ import {
   itemSchema,
   memberSchema,
   type NewItem,
+  newEntriesLimit,
   newItemSchema,
   type Owner,
   type Priority,
@@ -381,8 +382,8 @@ export function createStore(database: CommonPowerSyncDatabase) {
     /**
      * A fresh copy in the same space: title (marked as a copy), text and list entries in their
      * order, all unchecked, so a packing or shopping list can be reused as a template.
+     * `copyTitle` names the copy in the reader's language ("Packing (copy)").
      */
-    /** `copyTitle` names the copy in the reader's language ("Packing (copy)"). */
     async duplicateItem(id: string, copyTitle: (title: string) => string) {
       const source = items.get(id)
       if (!source) throw new Error('No such item')
@@ -390,16 +391,19 @@ export function createStore(database: CommonPowerSyncDatabase) {
         .toArray.filter((entry) => entry.item_id === id)
         .sort((a, b) => a.position - b.position)
         .map((entry) => entry.text)
-      return store.createItem(
+      const copy = await store.createItem(
         {
           type: source.type,
           // Room for the suffix within the 200-character limit.
           title: copyTitle(source.title.slice(0, 185)),
           body: source.body,
-          entries: texts,
+          entries: texts.slice(0, newEntriesLimit),
         },
         { spaceId: source.space_id ?? undefined },
       )
+      const rest = texts.slice(newEntriesLimit)
+      if (rest.length > 0) await store.addEntries(copy, rest)
+      return copy
     },
 
     async updateItem(id: string, changes: { title?: string; body?: string }) {

@@ -28,12 +28,14 @@ import { authClient } from '#/lib/auth-client'
 import { formatDateTime, formatLongDate } from '#/lib/dates'
 import { describeDevice } from '#/lib/devices'
 import { useOnline } from '#/lib/online'
+import { appPage } from '#/lib/seo'
 import { describeSync, useSyncStatus } from '#/lib/sync-status'
 import { m } from '#/paraglide/messages.js'
 import { getDevices, signOutOtherDevice } from '#/server/account'
 
 export const Route = createFileRoute('/account')({
   ssr: false,
+  head: () => appPage(m.nav_account()),
   component: AccountPage,
 })
 
@@ -155,12 +157,12 @@ type Device = Awaited<ReturnType<typeof getDevices>>[number]
 
 function Devices() {
   const online = useOnline()
-  const [devices, setDevices] = useState<Device[] | null>(null)
+  const [devices, setDevices] = useState<Device[] | 'failed' | null>(null)
 
   const refresh = useCallback(() => {
     getDevices().then(setDevices, (error) => {
       console.error('Could not load devices', error)
-      setDevices(null)
+      setDevices('failed')
     })
   }, [])
   useEffect(() => {
@@ -186,6 +188,10 @@ function Devices() {
       {!online ? (
         <p className="text-sm text-muted-foreground">
           {m.acct_devices_offline()}
+        </p>
+      ) : devices === 'failed' ? (
+        <p className="text-sm text-muted-foreground">
+          {m.acct_check_connection()}
         </p>
       ) : devices === null ? (
         <p className="text-sm text-muted-foreground">

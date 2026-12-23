@@ -12,6 +12,7 @@ import {
   useState,
 } from 'react'
 import { Button } from 'react-aria-components'
+import { toast } from 'sonner'
 import { ScanButton } from '#/components/scan-button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { toastWithUndo } from '#/components/undo-toast'
@@ -348,10 +349,14 @@ function AddEntry({ store, itemId }: { store: Store; itemId: string }) {
   )
 
   function add(value: string) {
-    const lines = value
+    const typed = value
       .split(/\r?\n/)
       .map((line) => stripBullet(line.trim()))
-      .filter((line) => entryTextSchema.safeParse(line).success)
+      .filter(Boolean)
+    const lines = typed.filter(
+      (line) => entryTextSchema.safeParse(line).success,
+    )
+    if (lines.length < typed.length) toast(m.invalid_entry_long())
     if (lines.length === 0) return false
     void store.addEntries(itemId, lines)
     return true

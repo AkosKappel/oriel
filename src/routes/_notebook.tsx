@@ -343,8 +343,6 @@ function useEscapeToClose(itemId: string | undefined) {
   }, [itemId, navigate])
 }
 
-/** Deletes what has been in the trash for longer than it promises to keep it, once per visit. */
-/** Open tasks as a number on the installed app's icon (Badging API, where supported). */
 /**
  * Tells screen reader users what other members of shared spaces just added or finished, which
  * sighted users notice as the list changes. Nothing is said on load or about the user's own changes.
@@ -389,6 +387,7 @@ function Labels({ active }: { active?: string }) {
   return <LabelFilter labels={labels} active={active} />
 }
 
+/** Open tasks as a number on the installed app's icon (Badging API, where supported). */
 function AppBadge() {
   const { data: items } = useRows(store.items)
   const open = itemsInView(items).filter(
@@ -416,6 +415,7 @@ function useRememberDevice() {
   }, [])
 }
 
+/** Deletes what has been in the trash for longer than it promises to keep it, once per visit. */
 function usePurgeOldTrash() {
   useEffect(() => {
     const cutoff = new Date(Date.now() - trashDays * 86_400_000).toISOString()

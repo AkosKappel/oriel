@@ -70,7 +70,6 @@ export function itemToText(item: Item, entries: Entry[], heading = '') {
     .join('\n\n')
 }
 
-/** Hands a file to the browser's download, which also works offline. */
 const encoder = new TextEncoder()
 
 /** Escapes iCalendar text and folds lines at 75 bytes without splitting a character (RFC 5545). */
