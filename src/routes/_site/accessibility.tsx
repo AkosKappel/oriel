@@ -1,15 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { contactEmail, TextPage, TextSection } from '#/components/site-shell'
-import { pageMeta } from '#/lib/seo'
+import { publicPage } from '#/lib/seo'
 
 export const Route = createFileRoute('/_site/accessibility')({
-  head: () => ({
-    meta: pageMeta(
+  head: () =>
+    publicPage(
+      '/accessibility',
       'Accessibility · Oriel',
       'How Oriel works with a keyboard, screen readers and reduced motion, what is checked, and what is known to be missing.',
-      { indexed: true },
     ),
-  }),
   component: Accessibility,
 })
 

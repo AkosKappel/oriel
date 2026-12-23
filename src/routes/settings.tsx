@@ -8,12 +8,14 @@ import { ChoiceGroup } from '#/components/ui/choice-group'
 import type { parseExport } from '#/data/export'
 import { useAccount } from '#/lib/account'
 import { formatLocale, languages } from '#/lib/locale'
+import { appPage } from '#/lib/seo'
 import { setTheme, type Theme, useTheme } from '#/lib/theme'
 import { m } from '#/paraglide/messages.js'
 import { getLocale, setLocale } from '#/paraglide/runtime.js'
 
 export const Route = createFileRoute('/settings')({
   ssr: false,
+  head: () => appPage(m.settings_title()),
   component: SettingsPage,
 })
 

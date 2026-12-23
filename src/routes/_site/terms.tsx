@@ -1,15 +1,14 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { contactEmail, TextPage, TextSection } from '#/components/site-shell'
-import { pageMeta } from '#/lib/seo'
+import { publicPage } from '#/lib/seo'
 
 export const Route = createFileRoute('/_site/terms')({
-  head: () => ({
-    meta: pageMeta(
+  head: () =>
+    publicPage(
+      '/terms',
       'Terms of use · Oriel',
       'The terms for using Oriel: a free personal project, your content stays yours, fair use, and no guarantees.',
-      { indexed: true },
     ),
-  }),
   component: Terms,
 })
 

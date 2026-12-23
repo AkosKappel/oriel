@@ -14,22 +14,19 @@ import {
 } from '#/lib/account'
 import { authClient } from '#/lib/auth-client'
 import { oneOf, text } from '#/lib/search-params'
-import { pageMeta } from '#/lib/seo'
+import { publicPage } from '#/lib/seo'
 import { m } from '#/paraglide/messages.js'
 
-// Where to continue after signing in; only paths inside the app.
+// Where to continue after signing in; only paths inside the app. Browsers read `/\\` as `//`.
 const appPath = (value: unknown) => {
   const path = text(value)
-  return path && /^\/(?!\/)/.test(path) ? path : undefined
+  return path && /^\/(?![/\\])/.test(path) ? path : undefined
 }
 
 export const Route = createFileRoute('/sign-in')({
   ssr: false,
-  head: () => ({
-    meta: pageMeta(m.signin_meta_title(), m.signin_meta_description(), {
-      indexed: true,
-    }),
-  }),
+  head: () =>
+    publicPage('/sign-in', m.signin_meta_title(), m.signin_meta_description()),
   validateSearch: (
     search: Record<string, unknown>,
   ): { mode?: 'sign-in' | 'create'; redirect?: string } => ({

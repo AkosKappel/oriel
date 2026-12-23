@@ -5,12 +5,14 @@ import { toast } from 'sonner'
 import { SubPage } from '#/components/sub-page'
 import { TextField } from '#/components/ui/text-field'
 import { useAccount } from '#/lib/account'
+import { appPage } from '#/lib/seo'
 import { useSpaces } from '#/lib/spaces'
 import { m } from '#/paraglide/messages.js'
 import { createSpace } from '#/server/sharing-functions'
 
 export const Route = createFileRoute('/spaces/')({
   ssr: false,
+  head: () => appPage(m.spaces_title()),
   component: SpacesPage,
 })
 

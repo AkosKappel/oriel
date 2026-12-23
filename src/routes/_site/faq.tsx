@@ -1,15 +1,11 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { contactEmail, TextPage } from '#/components/site-shell'
-import { pageMeta } from '#/lib/seo'
+import { publicPage } from '#/lib/seo'
 import { m } from '#/paraglide/messages.js'
 
 export const Route = createFileRoute('/_site/faq')({
-  head: () => ({
-    meta: pageMeta(m.faq_meta_title(), m.faq_meta_description(), {
-      indexed: true,
-    }),
-  }),
+  head: () => publicPage('/faq', m.faq_meta_title(), m.faq_meta_description()),
   component: Faq,
 })
 

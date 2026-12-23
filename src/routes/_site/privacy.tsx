@@ -1,15 +1,14 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { contactEmail, TextPage, TextSection } from '#/components/site-shell'
-import { pageMeta } from '#/lib/seo'
+import { publicPage } from '#/lib/seo'
 
 export const Route = createFileRoute('/_site/privacy')({
-  head: () => ({
-    meta: pageMeta(
+  head: () =>
+    publicPage(
+      '/privacy',
       'Privacy policy · Oriel',
       'What Oriel stores on your device and on its server, who else is involved, how long things are kept, and your rights.',
-      { indexed: true },
     ),
-  }),
   component: Privacy,
 })
 

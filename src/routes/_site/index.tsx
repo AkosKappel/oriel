@@ -9,15 +9,11 @@ import {
   Zap,
 } from 'lucide-react'
 import { primaryButton } from '#/components/site-shell'
-import { pageMeta } from '#/lib/seo'
+import { publicPage } from '#/lib/seo'
 import { m } from '#/paraglide/messages.js'
 
 export const Route = createFileRoute('/_site/')({
-  head: () => ({
-    meta: pageMeta(m.home_meta_title(), m.home_meta_description(), {
-      indexed: true,
-    }),
-  }),
+  head: () => publicPage('/', m.home_meta_title(), m.home_meta_description()),
   component: Home,
 })
 

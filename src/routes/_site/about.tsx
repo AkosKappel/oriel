@@ -5,15 +5,11 @@ import {
   TextPage,
   TextSection,
 } from '#/components/site-shell'
-import { pageMeta } from '#/lib/seo'
+import { publicPage } from '#/lib/seo'
 import { m } from '#/paraglide/messages.js'
 
 export const Route = createFileRoute('/_site/about')({
-  head: () => ({
-    meta: pageMeta(m.about_title(), m.about_meta_description(), {
-      indexed: true,
-    }),
-  }),
+  head: () => publicPage('/about', m.about_title(), m.about_meta_description()),
   component: About,
 })
 

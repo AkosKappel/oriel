@@ -8,6 +8,7 @@ import { TextField } from '#/components/ui/text-field'
 import { authErrorMessage } from '#/lib/account'
 import { authClient } from '#/lib/auth-client'
 import { text } from '#/lib/search-params'
+import { appPage } from '#/lib/seo'
 import { m } from '#/paraglide/messages.js'
 
 // The emailed link goes through Better Auth, which comes back here with `token`, or with
@@ -15,6 +16,7 @@ import { m } from '#/paraglide/messages.js'
 
 export const Route = createFileRoute('/reset-password')({
   ssr: false,
+  head: () => appPage(m.reset_title()),
   validateSearch: (
     search: Record<string, unknown>,
   ): { token?: string; error?: string } => ({
