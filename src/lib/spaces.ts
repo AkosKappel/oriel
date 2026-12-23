@@ -2,6 +2,7 @@ import { store } from '#/data/client'
 import type { Member, MemberRole, Space } from '#/data/schema'
 import { useAccount } from '#/lib/account'
 import { useRows } from '#/lib/use-rows'
+import { m } from '#/paraglide/messages.js'
 
 export type SpaceView = Space & {
   role: MemberRole
@@ -30,10 +31,13 @@ export function useSpaces() {
       (member) => member.user_id === account?.userId,
     )
     if (!mine) continue
+    const personal = space.personal_owner_id !== null
     views.push({
       ...space,
+      // Stored as "Personal" and never renamed, so it is named in the page's language.
+      name: personal ? m.space_personal_name() : space.name,
       role: mine.role,
-      personal: space.personal_owner_id !== null,
+      personal,
       members: spaceMembers.sort((a, b) =>
         a.member_name.localeCompare(b.member_name),
       ),

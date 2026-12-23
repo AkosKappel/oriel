@@ -158,7 +158,6 @@
   "row_back": "Back {date}",
   "row_for": "For {name}",
   "row_for_you": "For you",
-  "row_by": "by {name}",
   "toast_reopened": "{title} reopened",
   "toast_done": "{title} done",
   "toast_archived": [
@@ -205,7 +204,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "All {count} done",
+        "countPlural=one": "{count} done",
         "countPlural=other": "All {count} done"
       }
     }
@@ -220,6 +219,16 @@
   "sync_paused": "Sync paused",
   "syncing": "Syncing",
   "synced": "Synced",
+  "changes_rejected": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} change was not accepted by the server and was undone.",
+        "countPlural=other": "{count} changes were not accepted by the server and were undone."
+      }
+    }
+  ],
   "member_added": "{name} added {title}",
   "member_finished": "{name} finished {title}",
   "member_changes_count": "{count} changes from others",

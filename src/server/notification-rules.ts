@@ -60,7 +60,7 @@ export function reminderMessage(titles: string[], locale: Locale = 'en') {
   const more = titles.length - shown.length
   const body =
     more > 0
-      ? m.activity_more({ list: shown.join(', '), count: more }, { locale })
+      ? m.push_and_more({ text: shown.join(', '), count: more }, { locale })
       : new Intl.ListFormat(formatLocale(locale), {
           type: 'conjunction',
         }).format(shown)

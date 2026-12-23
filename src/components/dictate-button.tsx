@@ -1,6 +1,7 @@
 import { Mic } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { ToggleButton } from 'react-aria-components'
+import { formatLocale } from '#/lib/locale'
 import { useOnline } from '#/lib/online'
 import { m } from '#/paraglide/messages.js'
 
@@ -54,7 +55,7 @@ export function DictateButton({
       return
     }
     const next = new Recognizer()
-    next.lang = navigator.language
+    next.lang = formatLocale()
     next.interimResults = false
     next.onresult = (event) => {
       const phrase = [...event.results]

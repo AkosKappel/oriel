@@ -67,7 +67,7 @@ describe('reminderMessage', () => {
     })
     expect(reminderMessage(['A', 'B', 'C', 'D', 'E'])).toMatchObject({
       title: '5 tasks for today',
-      body: 'A, B, C and 2 more',
+      body: 'A, B, C, and 2 more',
       url: '/app?type=task&due=today',
     })
   })
@@ -85,7 +85,7 @@ describe('in the device language', () => {
     })
     expect(reminderMessage(['A', 'B', 'C', 'D', 'E'], 'sk')).toMatchObject({
       title: '5 úloh na dnes',
-      body: 'A, B, C a ďalšie 2',
+      body: 'A, B, C a 2 ďalšie',
     })
   })
 })

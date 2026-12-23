@@ -77,7 +77,7 @@
   "about_built_text": "Az Oriel egy local-first szoftver tanulmány: SQLite-adatbázis a böngészőben, amelyet egy szinkronizáló szolgáltatás tart összhangban a PostgreSQL-lel, és minden jogosultságot a szerver ellenőriz. TanStack Starttal, TanStack DB-vel, PowerSynckel és Better Auth-tal készült, és otthoni szerveren fut.",
   "about_who": "Ki készítette",
   "about_who_before": "Az Orielt Kappel Ákos készítette. A kód nyílt, megtalálod a",
-  "about_who_middle": "-on, kérdéseket és ötleteket pedig ide várok:",
+  "about_who_middle": "on, kérdéseket és ötleteket pedig ide várok:",
   "faq_meta_title": "Kérdések az Orielről",
   "faq_meta_description": "Fiókok, offline használat, megosztás, telepítés, exportálás és adatvédelem: válaszok az Orielről feltett kérdésekre.",
   "faq_title": "Kérdések",

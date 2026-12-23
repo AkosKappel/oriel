@@ -18,10 +18,10 @@
   "err_personal_leave": "Z osobného priestoru nemôže nikto odísť.",
   "err_spaces_need_owner": "Najprv potrebuje nového vlastníka: {spaces}. Urob niekoho vlastníkom v Priestoroch alebo priestor vymaž.",
   "invite_subject": "{inviter} ťa pozýva do priestoru {space}",
-  "invite_intro": "{inviter} ťa pozýva do priestoru {space} v Oriel, aby ste spolu zdieľali poznámky, zoznamy a úlohy.",
+  "invite_intro": "{inviter} ťa pozýva do priestoru {space} v Orieli, aby ste spolu zdieľali poznámky, zoznamy a úlohy.",
   "invite_action": "Pridať sa: {space}",
   "invite_outro": "Odkaz funguje raz a o 7 dní vyprší. Ak si to nečakal(a), tento e-mail ignoruj.",
-  "reset_subject": "Obnovenie hesla do Oriel",
+  "reset_subject": "Obnovenie hesla do Orielu",
   "reset_intro": "Niekto požiadal o obnovenie hesla k tvojmu účtu Oriel.",
   "reset_action": "Zvoliť nové heslo",
   "reset_outro": "Odkaz funguje raz a o hodinu vyprší. Ak si to nebol(a) ty, e-mail ignoruj; heslo zostáva rovnaké.",
@@ -47,7 +47,21 @@
       }
     }
   ],
-  "push_and_more": "{text} a ďalšie {count}",
+  "push_and_more": [
+    {
+      "declarations": [
+        "input text",
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{text} a {count} ďalšia",
+        "countPlural=few": "{text} a {count} ďalšie",
+        "countPlural=other": "{text} a {count} ďalších"
+      }
+    }
+  ],
   "err_email_unverified": "Najprv potvrď svoj e-mail: otvor odkaz, ktorý sme ti poslali, alebo si pošli nový na stránke účtu. Dovtedy môžeš zdieľať odkaz.",
   "verify_subject": "Potvrď svoj e-mail pre Oriel",
   "verify_intro": "Potvrď, že táto adresa patrí k tvojmu účtu Oriel.",

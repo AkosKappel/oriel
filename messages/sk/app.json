@@ -132,7 +132,17 @@
     }
   ],
   "hide_completed": "Skryť hotové",
-  "show_more": "Zobraziť ďalších {count}",
+  "show_more": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Zobraziť {count} ďalšiu",
+        "countPlural=few": "Zobraziť {count} ďalšie",
+        "countPlural=other": "Zobraziť {count} ďalších"
+      }
+    }
+  ],
   "view_snoozed": "Odložené",
   "view_archive": "Archív",
   "view_trash": "Kôš",
@@ -160,7 +170,6 @@
   "row_back": "Vráti sa {date}",
   "row_for": "Pre: {name}",
   "row_for_you": "Pre teba",
-  "row_by": "od {name}",
   "toast_reopened": "Znova otvorené: {title}",
   "toast_done": "Hotovo: {title}",
   "toast_archived": [
@@ -213,7 +222,17 @@
       }
     }
   ],
-  "list_left": "zostáva {count}",
+  "list_left": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "zostáva {count}",
+        "countPlural=few": "zostávajú {count}",
+        "countPlural=other": "zostáva {count}"
+      }
+    }
+  ],
   "space_not_here_yet": "Tento priestor ešte nie je v tomto zariadení. Objaví sa po synchronizácii.",
   "space_view_only": "Priestor {space} môžeš prezerať; pridávať doň môžu len jeho editori.",
   "storage_title": "Oriel nevie otvoriť svoj zápisník.",
@@ -223,6 +242,17 @@
   "sync_paused": "Synchronizácia pozastavená",
   "syncing": "Synchronizuje sa",
   "synced": "Synchronizované",
+  "changes_rejected": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Server neprijal {count} zmenu a vrátil ju späť.",
+        "countPlural=few": "Server neprijal {count} zmeny a vrátil ich späť.",
+        "countPlural=other": "Server neprijal {count} zmien a vrátil ich späť."
+      }
+    }
+  ],
   "member_added": "{name} pridal(a) {title}",
   "member_finished": "{name} dokončil(a) {title}",
   "member_changes_count": [
@@ -474,7 +504,21 @@
   "entries_none": "Zatiaľ žiadne položky",
   "entries_all_done": "Všetko hotové",
   "entries_done_archive": "Všetko hotové. Archivovať zoznam?",
-  "entries_left": "Zostáva {open} z {total}",
+  "entries_left": [
+    {
+      "declarations": [
+        "input open",
+        "input total",
+        "local openPlural = open: plural"
+      ],
+      "selectors": ["openPlural"],
+      "match": {
+        "openPlural=one": "Zostáva {open} z {total}",
+        "openPlural=few": "Zostávajú {open} z {total}",
+        "openPlural=other": "Zostáva {open} z {total}"
+      }
+    }
+  ],
   "entries_uncheck_all": "Odznačiť všetko",
   "entries_clear_checked": "Vymazať označené",
   "entries_cleared": [
@@ -583,5 +627,19 @@
       }
     }
   ],
-  "activity_more": "{list} a ďalšie {count}"
+  "activity_more": [
+    {
+      "declarations": [
+        "input list",
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{list} a {count} ďalšiu",
+        "countPlural=few": "{list} a {count} ďalšie",
+        "countPlural=other": "{list} a {count} ďalších"
+      }
+    }
+  ]
 }
