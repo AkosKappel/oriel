@@ -11,6 +11,26 @@ const uuidPattern =
 const maxStreams = 20
 const heartbeatMs = 25_000
 
+/** The user's name in the item's shared space, or undefined for anyone who is not a member. */
+async function memberName(itemId: string, userId: string) {
+  const [member] = await db
+    .select({ name: spaceMember.memberName })
+    .from(items)
+    .innerJoin(
+      space,
+      and(eq(space.id, items.spaceId), isNull(space.personalOwnerId)),
+    )
+    .innerJoin(
+      spaceMember,
+      and(
+        eq(spaceMember.spaceId, items.spaceId),
+        eq(spaceMember.userId, userId),
+      ),
+    )
+    .where(eq(items.id, itemId))
+  return member?.name
+}
+
 /**
  * Server-sent events with the names of the other members who have a shared item open: a JSON
  * array on arrival and whenever someone comes or goes. Members only; personal items have nobody
@@ -29,22 +49,8 @@ export const Route = createFileRoute('/api/presence')({
           return Response.json({ error: 'Not signed in' }, { status: 401 })
         }
         const userId = session.user.id
-        const [member] = await db
-          .select({ name: spaceMember.memberName })
-          .from(items)
-          .innerJoin(
-            space,
-            and(eq(space.id, items.spaceId), isNull(space.personalOwnerId)),
-          )
-          .innerJoin(
-            spaceMember,
-            and(
-              eq(spaceMember.spaceId, items.spaceId),
-              eq(spaceMember.userId, userId),
-            ),
-          )
-          .where(eq(items.id, itemId))
-        if (!member) return new Response(null, { status: 204 })
+        const name = await memberName(itemId, userId)
+        if (!name) return new Response(null, { status: 204 })
         if (connectionsOf(userId) >= maxStreams) {
           return Response.json({ error: 'Too many open' }, { status: 429 })
         }
@@ -62,27 +68,32 @@ export const Route = createFileRoute('/api/presence')({
             }
             const leave = join(itemId, {
               userId,
-              name: member.name,
+              name,
               send: (others) => write(`data: ${JSON.stringify(others)}\n\n`),
             })
-            // A comment line now and then keeps proxies from closing a quiet stream.
-            const heartbeat = setInterval(
-              () => write(': ping\n\n'),
-              heartbeatMs,
-            )
+            // A comment line now and then keeps proxies from closing a quiet stream. Whoever left
+            // the space since then stops seeing who is there.
+            const heartbeat = setInterval(async () => {
+              const stillMember = await memberName(itemId, userId).catch(
+                () => name,
+              )
+              if (stillMember) write(': ping\n\n')
+              else end()
+            }, heartbeatMs)
             stop = () => {
               clearInterval(heartbeat)
               leave()
               stop = () => {}
             }
-            request.signal.addEventListener('abort', () => {
+            const end = () => {
               stop()
               try {
                 controller.close()
               } catch {
                 // Already closed.
               }
-            })
+            }
+            request.signal.addEventListener('abort', end)
           },
           cancel: () => stop(),
         })

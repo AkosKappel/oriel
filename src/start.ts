@@ -4,6 +4,9 @@ import {
   createStart,
 } from '@tanstack/react-start'
 import { setResponseHeaders } from '@tanstack/react-start/server'
+import { DrizzleQueryError } from 'drizzle-orm/errors'
+import { m } from '#/paraglide/messages.js'
+import { inputMessage, isDatabaseError } from '#/server/function-errors'
 import { loggablePath } from '#/server/request-log'
 
 // One JSON line per request in production, for `docker compose logs app`; the request id is also
@@ -50,7 +53,29 @@ const csrf = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === 'serverFn',
 })
 
+// Our own errors are written for the user; a database error or a list of input issues is not.
+const readableErrors = createMiddleware({ type: 'function' }).server(
+  async ({ next }) => {
+    try {
+      return await next()
+    } catch (error) {
+      if (isDatabaseError(error)) {
+        // Without the query's values, which can be names and email addresses.
+        console.error(
+          ...(error instanceof DrizzleQueryError
+            ? [error.query, error.cause]
+            : [error]),
+        )
+        throw new Error(m.error_something())
+      }
+      const message = inputMessage(error)
+      throw message ? new Error(message) : error
+    }
+  },
+)
+
 export const startInstance = createStart(() => ({
   // The log comes first, so refused requests are logged too.
   requestMiddleware: [requestLog, csrf],
+  functionMiddleware: [readableErrors],
 }))
