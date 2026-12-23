@@ -10,6 +10,38 @@ type UploadResult = { rejected: unknown[] }
 
 const batchSize = 200
 
+type Operation = {
+  op: string
+  table: string
+  id: string
+  data: Record<string, unknown> | null
+}
+
+// The server takes up to 5,000 operations and nginx 8 MB per request, and one transaction can hold
+// more than either: an import, or a device's items claimed at the first sign-in.
+const maxOperations = 1000
+const maxCharacters = 2_000_000
+
+/** Splits operations into requests, keeping a row's DELETE and PUT (a move) in the same one. */
+export function splitOperations(operations: Operation[]) {
+  const requests: Operation[][] = [[]]
+  let characters = 0
+  for (const operation of operations) {
+    const length = JSON.stringify(operation).length
+    const last = requests[requests.length - 1]
+    const full =
+      last.length >= maxOperations || characters + length > maxCharacters
+    if (full && last.length > 0 && last.at(-1)?.id !== operation.id) {
+      requests.push([operation])
+      characters = length
+    } else {
+      last.push(operation)
+      characters += length
+    }
+  }
+  return requests
+}
+
 /**
  * Connects PowerSync to Oriel's server: credentials come from `/api/sync/token`, local changes go
  * to `/api/sync/upload`. Throwing keeps a batch in the queue for PowerSync to retry; completing
@@ -53,33 +85,38 @@ export class SyncConnector implements PowerSyncBackendConnector {
     }
     if (!batch) return
 
+    const operations = crud.map(({ op, table, id, opData }) => ({
+      op,
+      table,
+      id,
+      data: opData ?? null,
+    }))
+    // When a later request fails, all of them are sent again; the server applies them just the same.
+    let rejected = 0
+    for (const request of splitOperations(operations)) {
+      rejected += await this.send(request)
+    }
+    if (rejected > 0) this.events.onRejected(rejected)
+    await batch.complete()
+  }
+
+  /** Sends one request; returns how many of its changes the server refused. */
+  private async send(operations: Operation[]) {
     const response = await fetch('/api/sync/upload', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        operations: crud.map(({ op, table, id, opData }) => ({
-          op,
-          table,
-          id,
-          data: opData ?? null,
-        })),
-      }),
+      body: JSON.stringify({ operations }),
     })
-
     if (response.status === 400) {
       // A malformed batch never succeeds; retrying would block every later change.
       console.error('The server refused a malformed upload batch')
-      this.events.onRejected(crud.length)
-      await batch.complete()
-      return
+      return operations.length
     }
     if (!response.ok) {
       throw new Error(`Upload failed (${response.status}); it will be retried`)
     }
-
     const { rejected } = (await response.json()) as UploadResult
-    if (rejected.length > 0) this.events.onRejected(rejected.length)
-    await batch.complete()
+    return rejected.length
   }
 }

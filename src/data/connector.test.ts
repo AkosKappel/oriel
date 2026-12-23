@@ -1,0 +1,85 @@
+import type { AbstractPowerSyncDatabase } from '@powersync/web'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { SyncConnector, splitOperations } from './connector'
+
+const put = (id: string, text = '') => ({
+  op: 'PUT',
+  table: 'entries',
+  id,
+  data: { text },
+})
+
+describe('splitOperations', () => {
+  it('keeps requests small without losing or reordering anything', () => {
+    const operations = Array.from({ length: 2500 }, (_, i) => put(`${i}`))
+    const requests = splitOperations(operations)
+    expect(requests.map((request) => request.length)).toEqual([1000, 1000, 500])
+    expect(requests.flat()).toEqual(operations)
+  })
+
+  it('splits by size too', () => {
+    const operations = Array.from({ length: 150 }, (_, i) =>
+      put(`${i}`, 'x'.repeat(20_000)),
+    )
+    expect(splitOperations(operations)).toHaveLength(2)
+  })
+
+  it('keeps the DELETE and PUT of a moved row together', () => {
+    const operations = Array.from({ length: 999 }, (_, i) => put(`${i}`))
+    const moved = [
+      { op: 'DELETE', table: 'entries', id: 'moved', data: null },
+      put('moved'),
+    ]
+    const [first] = splitOperations([...operations, ...moved])
+    expect(first.slice(-2)).toEqual(moved)
+  })
+})
+
+describe('uploadData', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  function queue(size: number) {
+    const complete = vi.fn()
+    const crud = Array.from({ length: size }, (_, i) => ({
+      op: 'PUT',
+      table: 'entries',
+      id: `${i}`,
+      opData: {},
+    }))
+    const database = {
+      async *getCrudTransactions() {
+        yield { crud, complete }
+      },
+    } as unknown as AbstractPowerSyncDatabase
+    return { database, complete }
+  }
+
+  it('sends one large transaction in several requests, then completes it', async () => {
+    const { database, complete } = queue(6000)
+    const fetched = vi.fn(async () =>
+      Response.json({ rejected: [{ id: 'refused' }] }),
+    )
+    vi.stubGlobal('fetch', fetched)
+    const onRejected = vi.fn()
+    await new SyncConnector({ onRejected, onSignedOut() {} }).uploadData(
+      database,
+    )
+    expect(fetched).toHaveBeenCalledTimes(6)
+    expect(onRejected).toHaveBeenCalledExactlyOnceWith(6)
+    expect(complete).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the whole transaction when a later request fails', async () => {
+    const { database, complete } = queue(1500)
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(Response.json({ rejected: [] }))
+        .mockResolvedValueOnce(new Response(null, { status: 503 })),
+    )
+    const connector = new SyncConnector({ onRejected() {}, onSignedOut() {} })
+    await expect(connector.uploadData(database)).rejects.toThrow('503')
+    expect(complete).not.toHaveBeenCalled()
+  })
+})

@@ -5,6 +5,7 @@ import {
   markNeedsSignIn,
   subscribeAccount,
 } from '#/lib/account'
+import { m } from '#/paraglide/messages.js'
 import { SyncConnector } from './connector'
 import { appSchema } from './schema'
 import { createStore, type Store } from './store'
@@ -30,10 +31,7 @@ if (import.meta.hot) {
 }
 
 const connector = new SyncConnector({
-  onRejected: (count) =>
-    toast(
-      `${count} ${count === 1 ? 'change was' : 'changes were'} not accepted by the server and ${count === 1 ? 'was' : 'were'} undone.`,
-    ),
+  onRejected: (count) => toast(m.changes_rejected({ count })),
   // Keep the data and the owner: signing in again as the same person continues where it was.
   onSignedOut: markNeedsSignIn,
 })

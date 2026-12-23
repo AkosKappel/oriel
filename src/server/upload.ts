@@ -40,7 +40,7 @@ export const operationSchema = z.object({
 })
 
 export const uploadSchema = z.object({
-  // Room for one whole transaction: moving a list re-sends each of its entries twice.
+  // Devices send up to 1,000 (`splitOperations` in src/data/connector.ts).
   operations: z.array(operationSchema).max(5000),
 })
 
