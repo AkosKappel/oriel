@@ -28,7 +28,7 @@
   "dependencies": {
     "@better-auth/passkey": "^1.7.32",
     "@fontsource-variable/instrument-sans": "^5.3.1",
-    "@fontsource-variable/newsreader": "^5.3.1",
+    "@fontsource-variable/newsreader": "^6.0.0",
     "@inlang/paraglide-js": "^3.5.1",
     "@powersync/common": "^2.5.1",
     "@powersync/web": "^2.7.2",
