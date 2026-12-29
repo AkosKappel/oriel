@@ -13,6 +13,11 @@ export default defineConfig({
   // PowerSync ships web workers and WASM that the dependency optimizer would break.
   optimizeDeps: { exclude: ['@powersync/web'] },
   worker: { format: 'es' },
+  build: {
+    // The Content-Security-Policy allows fonts from files only, so small ones must not become
+    // data: URLs.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
+  },
   plugins: [
     devtools(),
     // Messages in `messages/<locale>/*.json`; the language comes from the cookie the Settings
