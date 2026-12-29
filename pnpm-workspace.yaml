@@ -1,3 +1,7 @@
 # The install script only checks the prebuilt platform binary, which pnpm installs anyway.
 allowBuilds:
   esbuild: false
+# drizzle-kit still lists a deprecated loader that asks for an esbuild with an open advisory. Remove
+# once drizzle-kit drops @esbuild-kit/esm-loader.
+overrides:
+  "@esbuild-kit/core-utils>esbuild": ^0.28.2
