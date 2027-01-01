@@ -41,8 +41,8 @@ const items = new Table(
   },
   {
     indexes: { created: ['created_at'], space: ['space_id'] },
-    // The upload tells a deletion from the trash by it (`fromTrash` in connector.ts).
-    trackPrevious: { columns: ['deleted_at'] },
+    // Carries `fromTrash` to the upload.
+    trackMetadata: true,
   },
 )
 
@@ -59,8 +59,7 @@ const entries = new Table(
   },
   {
     indexes: { item: ['item_id'] },
-    // The list a deleted entry was in, for the same.
-    trackPrevious: { columns: ['item_id'] },
+    trackMetadata: true,
   },
 )
 
@@ -83,6 +82,13 @@ const space_member = new Table(
   },
   { indexes: { space: ['space_id'] } },
 )
+
+/**
+ * Marks what is deleted for good from the trash, items and their entries, so the server can keep
+ * an item that was restored on another device. Undo right after creating an item deletes it too,
+ * but not from the trash. It says what the person saw: sync may have changed the row just before.
+ */
+export const fromTrash = { from_trash: true }
 
 export const appSchema = new Schema({ items, entries, space, space_member })
 

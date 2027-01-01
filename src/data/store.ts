@@ -17,6 +17,7 @@ import {
   type Entry,
   entrySchema,
   entryTextSchema,
+  fromTrash,
   type Item,
   itemSchema,
   memberSchema,
@@ -633,11 +634,15 @@ export function createStore(database: CommonPowerSyncDatabase) {
       const doomedEntries = entries().toArray.filter((entry) =>
         doomedIds.has(entry.item_id),
       )
+      const metadata = fromTrash
       await inTransaction(() => {
         if (doomedEntries.length > 0) {
-          entries().delete(doomedEntries.map((entry) => entry.id))
+          entries().delete(
+            doomedEntries.map((entry) => entry.id),
+            { metadata },
+          )
         }
-        items.delete([...doomedIds])
+        items.delete([...doomedIds], { metadata })
       })
       return { items: doomed, entries: doomedEntries }
     },
@@ -651,10 +656,14 @@ export function createStore(database: CommonPowerSyncDatabase) {
       const item = items.get(id)
       if (!item) return { items: [], entries: [] }
       const removed = entries().toArray.filter((entry) => entry.item_id === id)
+      const metadata = item.deleted_at ? fromTrash : undefined
       await inTransaction(() => {
         if (removed.length > 0)
-          entries().delete(removed.map((entry) => entry.id))
-        items.delete(id)
+          entries().delete(
+            removed.map((entry) => entry.id),
+            { metadata },
+          )
+        items.delete(id, { metadata })
       })
       return { items: [item], entries: removed }
     },

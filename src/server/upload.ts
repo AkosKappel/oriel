@@ -185,7 +185,7 @@ class Rejected extends Error {
 /** Unowned rows exist only on a device without an account; the claim re-sends them with a space. */
 const isUnowned = (data: Operation['data']) => data?.space_id == null
 
-/** A device deleted the row for good from its trash (`fromTrash` in src/data/connector.ts). */
+/** A device deleted the row for good from its trash (`fromTrash` in src/data/schema.ts). */
 const isFromTrash = (data: Operation['data']) => data?.from_trash === true
 
 /** Postgres text cannot hold NUL characters (pasted or shared text may), so they are dropped. */

@@ -5,6 +5,7 @@ import type {
   PowerSyncBackendConnector,
   PowerSyncCredentials,
 } from '@powersync/web'
+import { fromTrash } from './schema'
 
 type UploadResult = { rejected: unknown[] }
 
@@ -15,6 +16,9 @@ type UploadResult = { rejected: unknown[] }
 export const accountHeader = 'x-oriel-user'
 
 const batchSize = 200
+
+// The queue holds a write's metadata as JSON.
+const trashMetadata = JSON.stringify(fromTrash)
 
 type Operation = {
   op: string
@@ -46,30 +50,6 @@ export function splitOperations(operations: Operation[]) {
     }
   }
   return requests
-}
-
-/**
- * The ids of what one transaction deleted for good from the trash: items and their entries. The
- * server keeps those whose item was restored on another device meanwhile. Undo right after creating
- * an item deletes it too, without the trash, and is not among them.
- */
-function fromTrash(crud: CrudEntry[]) {
-  const deletes = crud.filter(({ op }) => op === 'DELETE')
-  const items = new Set(
-    deletes
-      .filter((entry) => entry.table === 'items')
-      .filter((entry) => entry.previousValues?.deleted_at)
-      .map((entry) => entry.id),
-  )
-  return new Set(
-    deletes
-      .filter((entry) =>
-        items.has(
-          entry.table === 'items' ? entry.id : entry.previousValues?.item_id,
-        ),
-      )
-      .map((entry) => entry.clientId),
-  )
 }
 
 /**
@@ -119,11 +99,9 @@ export class SyncConnector implements PowerSyncBackendConnector {
     // Whole transactions only: a move is a DELETE and a PUT in one transaction, and the server
     // keeps the row only when it sees both in one batch.
     const crud: CrudEntry[] = []
-    const trashed = new Set<number>()
     let batch: CrudTransaction | null = null
     for await (const transaction of database.getCrudTransactions()) {
       crud.push(...transaction.crud)
-      for (const clientId of fromTrash(transaction.crud)) trashed.add(clientId)
       batch = transaction
       if (crud.length >= batchSize) break
     }
@@ -133,11 +111,11 @@ export class SyncConnector implements PowerSyncBackendConnector {
       await this.events.onUnclaimed()
     }
 
-    const operations = crud.map(({ clientId, op, table, id, opData }) => ({
+    const operations = crud.map(({ op, table, id, opData, metadata }) => ({
       op,
       table,
       id,
-      data: trashed.has(clientId) ? { from_trash: true } : (opData ?? null),
+      data: metadata === trashMetadata ? fromTrash : (opData ?? null),
     }))
     // When a later request fails, all of them are sent again; the server applies them just the same.
     let rejected = 0
