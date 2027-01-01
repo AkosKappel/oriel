@@ -50,6 +50,11 @@ export function splitOperations(operations: Operation[]) {
 export class SyncConnector implements PowerSyncBackendConnector {
   constructor(
     private readonly events: {
+      /**
+       * The queue holds rows made without an account. The server skips those, and the next sync
+       * would remove them from the device, so they must join the account's space first.
+       */
+      onUnclaimed: () => Promise<unknown>
       /** The server refused some changes; the next sync replaces them with its own rows. */
       onRejected: (count: number) => void
       /** The session is gone: sync stops until the user signs in again. */
@@ -84,6 +89,10 @@ export class SyncConnector implements PowerSyncBackendConnector {
       if (crud.length >= batchSize) break
     }
     if (!batch) return
+    if (crud.some(({ op, opData }) => op === 'PUT' && !opData?.space_id)) {
+      // Queues the rows again, with their space, behind this batch.
+      await this.events.onUnclaimed()
+    }
 
     const operations = crud.map(({ op, table, id, opData }) => ({
       op,

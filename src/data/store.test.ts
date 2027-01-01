@@ -479,6 +479,40 @@ describe('spaces', () => {
     expect(store.entries.toArray[0].space_id).toBe('family')
   })
 
+  it('uploads what was made without an account into the space of the one signed in since', async () => {
+    const { SyncConnector } = await import('./connector')
+    const id = await store.createItem({
+      type: 'list',
+      title: 'Made in a tab that missed the sign-in',
+      entries: ['Milk'],
+    })
+    const fetch = vi.fn(async (_url: string, _init: RequestInit) =>
+      Response.json({ rejected: [] }),
+    )
+    vi.stubGlobal('fetch', fetch)
+    const connector = new SyncConnector({
+      onUnclaimed: () => store.claimLocalData(owner),
+      onRejected: () => {},
+      onSignedOut: () => {},
+    })
+    try {
+      await connector.uploadData(database)
+      // Still queued, so sync does not replace the local rows yet.
+      expect(await database.getCrudBatch()).not.toBeNull()
+      await connector.uploadData(database)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+
+    const { operations } = JSON.parse(String(fetch.mock.calls[1][1].body))
+    const sent = operations.filter(({ op }: { op: string }) => op === 'PUT')
+    expect(sent).toMatchObject([
+      { table: 'items', id, data: { space_id: 'personal' } },
+      { table: 'entries', data: { space_id: 'personal', text: 'Milk' } },
+    ])
+    expect(await database.getCrudBatch()).toBeNull()
+  })
+
   it('uploads a whole move in one batch, however many entries the list has', async () => {
     const { SyncConnector } = await import('./connector')
     store.setOwner(owner)
@@ -491,6 +525,7 @@ describe('spaces', () => {
     )
     vi.stubGlobal('fetch', fetch)
     const connector = new SyncConnector({
+      onUnclaimed: async () => {},
       onRejected: () => {},
       onSignedOut: () => {},
     })

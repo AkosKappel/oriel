@@ -45,6 +45,16 @@ function write(account: Account | null) {
   for (const listener of listeners) listener()
 }
 
+// Signed in or out in another tab: items made in this one must follow.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', ({ key }) => {
+    // Null when the whole storage was cleared.
+    if (key !== storageKey && key !== null) return
+    current = read()
+    for (const listener of listeners) listener()
+  })
+}
+
 export const currentAccount = () => current
 
 /** Calls `onChange` whenever the account changes; returns the unsubscribe function. */

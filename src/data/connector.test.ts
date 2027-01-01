@@ -44,15 +44,25 @@ describe('uploadData', () => {
       op: 'PUT',
       table: 'entries',
       id: `${i}`,
-      opData: {},
+      opData: { space_id: 'space-1' } as Record<string, unknown>,
     }))
     const database = {
       async *getCrudTransactions() {
         yield { crud, complete }
       },
     } as unknown as AbstractPowerSyncDatabase
-    return { database, complete }
+    return { database, complete, crud }
   }
+
+  const connect = (
+    events: Partial<ConstructorParameters<typeof SyncConnector>[0]> = {},
+  ) =>
+    new SyncConnector({
+      onUnclaimed: async () => {},
+      onRejected() {},
+      onSignedOut() {},
+      ...events,
+    })
 
   it('sends one large transaction in several requests, then completes it', async () => {
     const { database, complete } = queue(6000)
@@ -61,9 +71,7 @@ describe('uploadData', () => {
     )
     vi.stubGlobal('fetch', fetched)
     const onRejected = vi.fn()
-    await new SyncConnector({ onRejected, onSignedOut() {} }).uploadData(
-      database,
-    )
+    await connect({ onRejected }).uploadData(database)
     expect(fetched).toHaveBeenCalledTimes(6)
     expect(onRejected).toHaveBeenCalledExactlyOnceWith(6)
     expect(complete).toHaveBeenCalledOnce()
@@ -78,8 +86,25 @@ describe('uploadData', () => {
         .mockResolvedValueOnce(Response.json({ rejected: [] }))
         .mockResolvedValueOnce(new Response(null, { status: 503 })),
     )
-    const connector = new SyncConnector({ onRejected() {}, onSignedOut() {} })
+    const connector = connect()
     await expect(connector.uploadData(database)).rejects.toThrow('503')
     expect(complete).not.toHaveBeenCalled()
+  })
+
+  it('has rows made without an account claimed before it lets go of them', async () => {
+    const { database, complete, crud } = queue(2)
+    const onUnclaimed = vi.fn(async () => {
+      expect(complete).not.toHaveBeenCalled()
+    })
+    vi.stubGlobal('fetch', async () => Response.json({ rejected: [] }))
+
+    await connect({ onUnclaimed }).uploadData(database)
+    expect(onUnclaimed).not.toHaveBeenCalled()
+
+    complete.mockClear()
+    crud[1].opData = { text: 'Made signed out' }
+    await connect({ onUnclaimed }).uploadData(database)
+    expect(onUnclaimed).toHaveBeenCalledOnce()
+    expect(complete).toHaveBeenCalledOnce()
   })
 })
