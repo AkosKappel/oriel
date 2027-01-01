@@ -22,6 +22,13 @@ export function readEntryLine(line: string) {
   return { text: stripBullet(line).trim(), checked }
 }
 
+/**
+ * Cuts a line too long for one entry into several, between words where it can, so turning a note
+ * into a list loses nothing. Never in the middle of an emoji (two code units).
+ */
+export const splitEntryText = (text: string) =>
+  text.match(/\S.{0,499}(?!\S)|\S.{0,499}(?<![\uD800-\uDBFF])/g) ?? []
+
 // "Groceries: milk, eggs" but not "10:30": the colon must be followed by a space.
 const inlineList = /^(.+?):\s+(.+)$/
 const longLine = 200

@@ -5,7 +5,7 @@ import {
 } from '@tanstack/powersync-db-collection'
 import { createCollection, createTransaction } from '@tanstack/react-db'
 import { localDay, nextDue } from '#/lib/dates'
-import { readEntryLine } from './capture'
+import { readEntryLine, splitEntryText } from './capture'
 import type { ImportedItem } from './export'
 import { storeLabels } from './labels'
 import { sortEntries } from './organize'
@@ -316,11 +316,13 @@ export function createStore(database: CommonPowerSyncDatabase) {
         const lines = item.body
           .split(/\r?\n/)
           .map(readEntryLine)
-          .filter((line) => line.text)
+          .flatMap(({ text, checked }) =>
+            splitEntryText(text).map((part) => ({ text: part, checked })),
+          )
         const rows = newEntries(
           id,
           item.space_id,
-          lines.map((line) => entryTextSchema.parse(line.text.slice(0, 500))),
+          lines.map((line) => entryTextSchema.parse(line.text)),
           timestamp,
         ).map((row, index) =>
           lines[index].checked
@@ -621,9 +623,9 @@ export function createStore(database: CommonPowerSyncDatabase) {
         (item) =>
           item.deleted_at !== null &&
           item.deleted_at <= cutoff &&
+          (!chosen || chosen.has(item.id)) &&
           (item.space_id === null || editable.has(item.space_id)),
       )
-          (!chosen || chosen.has(item.id)) &&
       // Runs on every start of home: entries load only when there is something to delete.
       if (doomed.length === 0) return { items: [], entries: [] }
       const doomedIds = new Set(doomed.map((item) => item.id))

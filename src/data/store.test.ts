@@ -653,6 +653,29 @@ describe('converting between notes and lists', () => {
     expect(store.entries.get(milk.id)?.completed_at).not.toBeNull()
   })
 
+  it('keeps all of a line too long for one entry', async () => {
+    const words = Array.from({ length: 300 }, (_, n) => `word${n}`).join(' ')
+    const unbroken = '😀'.repeat(600)
+    const id = await store.createItem({
+      type: 'note',
+      title: 'Long',
+      body: `- [x] ${words}\n${unbroken}`,
+    })
+    await store.convertItem(id, 'list')
+    const rows = await database.getAll<{ text: string; done: number }>(
+      'SELECT text, completed_at IS NOT NULL AS done FROM entries ORDER BY position',
+    )
+    const join = (done: number, by: string) =>
+      rows
+        .filter((row) => row.done === done)
+        .map((row) => row.text)
+        .join(by)
+    expect(join(1, ' ')).toBe(words)
+    expect(join(0, '')).toBe(unbroken)
+    // Throws on half an emoji.
+    expect(() => rows.map(({ text }) => encodeURIComponent(text))).not.toThrow()
+  })
+
   it('leaves tasks and items of the same type alone', async () => {
     const task = await store.createItem({ type: 'task', title: 'Call' })
     const note = await store.createItem({ type: 'note', title: 'Idea' })
@@ -817,29 +840,6 @@ describe('archive and trash', () => {
     expect(await countRows('entries')).toBe(2)
   })
 
-  it("leaves the trash of spaces the owner can only view to the space's editors", async () => {
-    const owner = { userId: 'user-1', spaceId: 'space-1' }
-    store.setOwner(owner)
-    // Memberships arrive by sync; written directly here as sync would.
-    await database.execute(
-      `INSERT INTO space_member (id, space_id, user_id, role, member_name)
-       VALUES ('a', 'space-1', 'user-1', 'owner', 'Me'), ('b', 'shared', 'user-1', 'viewer', 'Me')`,
-    )
-    const mine = await store.createItem({ type: 'note', title: 'Mine' })
-    const shared = await store.createItem(
-      { type: 'note', title: 'Shared' },
-      { spaceId: 'shared' },
-    )
-    await store.trashItem(mine)
-    await store.trashItem(shared)
-
-    const { items } = await store.deleteTrashedBefore(new Date().toISOString())
-    expect(items.map((item) => item.id)).toEqual([mine])
-    expect(store.items.has(mine)).toBe(false)
-    expect(store.items.has(shared)).toBe(true)
-  })
-})
-
   it('tells the server which deletions came from the trash', async () => {
     const { SyncConnector } = await import('./connector')
     store.setOwner({ userId: 'user-1', spaceId: 'space-1' })
@@ -894,6 +894,29 @@ describe('archive and trash', () => {
       ['items', { from_trash: true }],
     ])
   })
+
+  it("leaves the trash of spaces the owner can only view to the space's editors", async () => {
+    const owner = { userId: 'user-1', spaceId: 'space-1' }
+    store.setOwner(owner)
+    // Memberships arrive by sync; written directly here as sync would.
+    await database.execute(
+      `INSERT INTO space_member (id, space_id, user_id, role, member_name)
+       VALUES ('a', 'space-1', 'user-1', 'owner', 'Me'), ('b', 'shared', 'user-1', 'viewer', 'Me')`,
+    )
+    const mine = await store.createItem({ type: 'note', title: 'Mine' })
+    const shared = await store.createItem(
+      { type: 'note', title: 'Shared' },
+      { spaceId: 'shared' },
+    )
+    await store.trashItem(mine)
+    await store.trashItem(shared)
+
+    const { items } = await store.deleteTrashedBefore(new Date().toISOString())
+    expect(items.map((item) => item.id)).toEqual([mine])
+    expect(store.items.has(mine)).toBe(false)
+    expect(store.items.has(shared)).toBe(true)
+  })
+})
 
 describe('import', () => {
   it('adds exported items with new ids into the owner space, once', async () => {
