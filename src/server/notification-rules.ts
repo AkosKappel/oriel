@@ -29,7 +29,7 @@ export function isPushEndpoint(endpoint: string) {
   )
 }
 
-/** The day and hour at `now` in a time zone, or null for a zone this server does not know. */
+/** The day, hour and time at `now` in a time zone, or null for a zone this server does not know. */
 export function localClock(now: Date, timeZone: string) {
   try {
     const parts = Object.fromEntries(
@@ -39,6 +39,7 @@ export function localClock(now: Date, timeZone: string) {
         month: '2-digit',
         day: '2-digit',
         hour: '2-digit',
+        minute: '2-digit',
         hourCycle: 'h23',
       })
         .formatToParts(now)
@@ -47,6 +48,7 @@ export function localClock(now: Date, timeZone: string) {
     return {
       day: `${parts.year}-${parts.month}-${parts.day}`,
       hour: Number(parts.hour),
+      time: `${parts.hour}:${parts.minute}`,
     }
   } catch {
     return null
@@ -68,6 +70,18 @@ export function reminderMessage(titles: string[], locale: Locale = 'en') {
     title: m.push_tasks_title({ count: titles.length }, { locale }),
     body,
     url: '/app?type=task&due=today',
+  }
+}
+
+/** The notification for one task at its time. */
+export function timedMessage(
+  task: { id: string; title: string; time: string },
+  locale: Locale = 'en',
+) {
+  return {
+    title: task.title,
+    body: m.push_task_at({ time: task.time }, { locale }),
+    url: `/items/${task.id}`,
   }
 }
 

@@ -62,7 +62,7 @@
   "about_w5": "Pin, snooze until a day, archive, and a trash that keeps deleted things for 30 days, with Undo right after deleting, clearing or moving things.",
   "about_w6": "Search across titles, text and list entries, on the device and offline, and a command palette (Ctrl+K) on a keyboard.",
   "about_w7": "Shared spaces with invite links, and roles for who may edit and who may only look. You see who added and who checked something off, who else has a list open, and what changed recently.",
-  "about_w8": "Optional notifications: a morning reminder of the day’s tasks, and what others add or check off.",
+  "about_w8": "Optional notifications: the day’s tasks each morning, a task at its time, and what others add or check off.",
   "about_w9": "Installable as an app, in English, Hungarian and Slovak, in a light and a dark theme, with the list and the open item side by side on a wide screen.",
   "about_w10": "Export to JSON, Markdown or a calendar file at any time, and import JSON back.",
   "about_data": "Your data",

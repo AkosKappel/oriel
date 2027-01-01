@@ -11,11 +11,11 @@ import { DictateButton } from '#/components/dictate-button'
 import { itemLabel } from '#/components/item-labels'
 import { ChoiceGroup } from '#/components/ui/choice-group'
 import { toastWithUndo } from '#/components/undo-toast'
-import { parseAppend, parseCapture, readDueDay } from '#/data/capture'
+import { parseAppend, parseCapture, readDue } from '#/data/capture'
 import { itemsInView } from '#/data/organize'
 import { type ItemType, itemTypes, newItemSchema } from '#/data/schema'
 import type { Store } from '#/data/store'
-import { formatDay, localDay } from '#/lib/dates'
+import { formatDay, localDay, localTime } from '#/lib/dates'
 import { canEdit, useSpaces } from '#/lib/spaces'
 import { requestPersistentStorage } from '#/lib/storage'
 import { useRows } from '#/lib/use-rows'
@@ -121,11 +121,17 @@ export function CaptureBar({
       )
     : null
   const draft = appendDraft ? null : parseCapture(text, type)
-  // "Call the dentist tomorrow" or "Pay rent 12.11.": the end sets the due day, unless kept as typed.
+  // "Call the dentist tomorrow at 18:00" or "Pay rent 12.11.": the end sets the due day and time,
+  // unless kept as typed.
   const [keepDayWord, setKeepDayWord] = useState(false)
+  const now = new Date()
   const due =
     draft?.type === 'task' && !keepDayWord
-      ? readDueDay(draft.title, localDay(new Date()), getLocale())
+      ? readDue(
+          draft.title,
+          { day: localDay(now), time: localTime(now) },
+          getLocale(),
+        )
       : null
 
   function chooseType(next: ItemType) {
@@ -187,19 +193,25 @@ export function CaptureBar({
     setError(null)
     setKeepDayWord(false)
     const saving = due ? { ...draft, title: due.title } : draft
-    store.createItem(saving, { spaceId, dueOn: due?.due }).then(
-      (id) => {
-        toastWithUndo(m.capture_saved({ type: draft.type }), () =>
-          store.deleteItem(id),
-        )
-        void requestPersistentStorage()
-      },
-      (saveError: unknown) => {
-        console.error('Could not save the captured item', saveError)
-        setText(captured)
-        setError(m.capture_save_failed())
-      },
-    )
+    store
+      .createItem(saving, {
+        spaceId,
+        dueOn: due?.due,
+        dueTime: due?.time ?? undefined,
+      })
+      .then(
+        (id) => {
+          toastWithUndo(m.capture_saved({ type: draft.type }), () =>
+            store.deleteItem(id),
+          )
+          void requestPersistentStorage()
+        },
+        (saveError: unknown) => {
+          console.error('Could not save the captured item', saveError)
+          setText(captured)
+          setError(m.capture_save_failed())
+        },
+      )
   }
 
   function submit(event: FormEvent) {
@@ -236,7 +248,9 @@ export function CaptureBar({
             })
           : due
             ? m.draft_task_due({
-                day: formatDay(new Date(`${due.due}T12:00:00`)),
+                day: [formatDay(new Date(`${due.due}T12:00:00`)), due.time]
+                  .filter(Boolean)
+                  .join(', '),
               })
             : '')
 

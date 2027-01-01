@@ -438,3 +438,61 @@ export function readDueDay(
     due: `${best.due.year}-${pad(best.due.month)}-${pad(best.due.day)}`,
   }
 }
+
+// "18:00", "at 18:00", "6 pm", "o 18:00", "18:00-kor", at the end of the folded title. A bare
+// number ("at 6") is left alone: it is as often an amount as a time.
+const clockTime =
+  /(?:^| )(?:(?:at|o) )?(?:(\d{1,2}):(\d{2})(?:-kor)?|(\d{1,2})(?::(\d{2}))? ?(am|pm))[.,!?]*$/
+
+function readTime(title: string) {
+  const words = title.trim().split(/\s+/)
+  const match = clockTime.exec(words.slice(-3).map(fold).join(' '))
+  if (!match) return null
+  const [phrase, hours, minutes, hours12, minutes12 = '00', half] = match
+  const hour = half
+    ? (Number(hours12) % 12) + (half === 'pm' ? 12 : 0)
+    : Number(hours)
+  const minute = half ? minutes12 : minutes
+  const used = phrase.trim().split(' ').length
+  if (
+    hour > 23 ||
+    Number(minute) > 59 ||
+    (half && (Number(hours12) < 1 || Number(hours12) > 12)) ||
+    used >= words.length
+  )
+    return null
+  return {
+    title: words
+      .slice(0, -used)
+      .join(' ')
+      .replace(/[\s,;:–-]+$/, ''),
+    time: `${String(hour).padStart(2, '0')}:${minute}`,
+  }
+}
+
+/**
+ * Reads a due day, a time or both, in either order, from the end of a task's title ("Call the
+ * dentist tomorrow at 18:00"). A time alone is the next time the clock shows it: today, or
+ * tomorrow when it has passed. `now` is the device's day and time.
+ */
+export function readDue(
+  title: string,
+  now: { day: string; time: string },
+  locale: Locale,
+): { title: string; due: string; time: string | null } | null {
+  const last = readTime(title)
+  if (last) {
+    const day = readDueDay(last.title, now.day, locale)
+    if (day) return { ...day, time: last.time }
+    const [year, month, date] = now.day.split('-').map(Number)
+    const tomorrow = utc(addDays({ year, month, day: date }, 1))
+    return {
+      ...last,
+      due: last.time > now.time ? now.day : tomorrow.toISOString().slice(0, 10),
+    }
+  }
+  const day = readDueDay(title, now.day, locale)
+  if (!day) return null
+  const before = readTime(day.title)
+  return before ? { ...before, due: day.due } : { ...day, time: null }
+}

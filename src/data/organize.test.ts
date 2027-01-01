@@ -27,6 +27,7 @@ function item(overrides: Partial<Item> & Pick<Item, 'id'>): Item {
     priority: 0,
     status: null,
     due_on: null,
+    due_time: null,
     repeat: null,
     snoozed_until: null,
     assigned_to: null,

@@ -582,7 +582,10 @@ function describeItem(item: Item, counts: EntryCounts | null) {
   const firstLine = previewLine(item.body)
   if (item.type === 'task' && !item.completed_at) {
     return [
-      item.due_on && describeDue(item.due_on, localDay(new Date())),
+      item.due_on &&
+        [describeDue(item.due_on, localDay(new Date())), item.due_time]
+          .filter(Boolean)
+          .join(', '),
       item.repeat && repeatDetail(item.repeat),
       item.status && statusLabel(item.status),
       item.priority > 0 && priorityDetail(item.priority),

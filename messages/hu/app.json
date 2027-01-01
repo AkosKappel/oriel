@@ -428,6 +428,7 @@
   "label_remove": "{label} címke eltávolítása",
   "field_status": "Állapot",
   "field_due": "Határidő",
+  "field_due_time": "Időpont",
   "no_date": "Nincs dátum",
   "field_for": "Kinek",
   "for_anyone": "Bárkinek",

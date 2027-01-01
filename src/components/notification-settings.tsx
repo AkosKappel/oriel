@@ -16,7 +16,7 @@ type State = { key: string; subscription: PushSubscription | null } & Choices
 const off: Choices = { reminders: false, changes: false }
 
 /**
- * This device's notifications (Web Push): the morning reminder and changes by other members.
+ * This device's notifications (Web Push): reminders of tasks (each morning, and at their time) and changes by other members.
  * Shown where the browser can receive pushes, the offline worker runs (production builds) and the
  * server has a key. Each device opts in on its own, because notifications are a permission of
  * the device.
@@ -99,11 +99,11 @@ export function NotificationSettings({
   return wrap(
     <>
       <ChoiceGroup
-        label={m.notify_morning()}
+        label={m.notify_tasks()}
         showLabel
         choices={[
           { value: 'off', label: m.notify_off() },
-          { value: 'on', label: m.notify_at_eight() },
+          { value: 'on', label: m.notify_on() },
         ]}
         value={state.reminders ? 'on' : 'off'}
         onChange={(value) => change({ reminders: value === 'on' })}

@@ -36,6 +36,7 @@
       }
     }
   ],
+  "push_task_at": "O {time}",
   "push_changes_title": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

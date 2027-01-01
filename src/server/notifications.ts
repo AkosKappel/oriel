@@ -5,11 +5,13 @@ import {
   eq,
   gt,
   inArray,
+  isNotNull,
   isNull,
   lte,
   ne,
   notInArray,
   or,
+  sql,
 } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import * as webpush from 'web-push'
@@ -30,13 +32,15 @@ import {
   localClock,
   noticedActions,
   reminderMessage,
+  timedMessage,
 } from '#/server/notification-rules'
 
 // Notifications (Web Push), each kind only where the device asked for it:
 //   morning reminder  once a day from 08:00 in the device's time zone, the open tasks due by then
 //   changes           what other members added or checked off, gathered into one notification
-// Run every five minutes from the server entry (src/server.ts). `remindedOn` and `changesSince`
-// record what went out, so restarts and overlapping runs never send twice.
+//   at a task's time  each open task with a due time, when the device's clock reaches it
+// Run from the server entry (src/server.ts): due times every minute, the rest every five.
+// `remindedOn`, `changesSince` and `timedSince` record what went out, so restarts never send twice.
 const morning = 8
 // Changes wait until they are this old, so someone adding a few things is one notification.
 const settleMs = 2 * 60_000
@@ -44,34 +48,54 @@ const settleMs = 2 * 60_000
 const actor = alias(spaceMember, 'actor')
 const reader = alias(spaceMember, 'reader')
 
-/**
- * Open tasks due by `day` (overdue ones too) in the user's spaces that are for them or for
- * anyone, leaving out what is archived, trashed or snoozed past that day.
- */
+/** The user's memberships, for a join that leaves only items in their spaces. */
+const inSpacesOf = (userId: string) =>
+  and(eq(spaceMember.spaceId, items.spaceId), eq(spaceMember.userId, userId))
+
+/** Open tasks for the user or for anyone, without what is archived, trashed or snoozed past `day`. */
+const openTasksFor = (userId: string, day: string) =>
+  and(
+    eq(items.type, 'task'),
+    isNull(items.completedAt),
+    isNull(items.archivedAt),
+    isNull(items.deletedAt),
+    or(isNull(items.snoozedUntil), lte(items.snoozedUntil, day)),
+    or(isNull(items.assignedTo), eq(items.assignedTo, userId)),
+  )
+
+/** The user's open tasks due by `day`, overdue ones too. */
 export async function dueTasks(userId: string, day: string) {
   const rows = await db
     .select({ title: items.title })
     .from(items)
-    .innerJoin(
-      spaceMember,
-      and(
-        eq(spaceMember.spaceId, items.spaceId),
-        eq(spaceMember.userId, userId),
-      ),
-    )
-    .where(
-      and(
-        eq(items.type, 'task'),
-        isNull(items.completedAt),
-        isNull(items.archivedAt),
-        isNull(items.deletedAt),
-        lte(items.dueOn, day),
-        or(isNull(items.snoozedUntil), lte(items.snoozedUntil, day)),
-        or(isNull(items.assignedTo), eq(items.assignedTo, userId)),
-      ),
-    )
+    .innerJoin(spaceMember, inSpacesOf(userId))
+    .where(and(openTasksFor(userId, day), lte(items.dueOn, day)))
     .orderBy(asc(items.dueOn), desc(items.priority), asc(items.createdAt))
   return rows.map((row) => row.title)
+}
+
+type Clock = { day: string; time: string }
+
+/** The user's open tasks whose due time comes after `since` and by `until`, soonest first. */
+export async function timedTasks(userId: string, since: Clock, until: Clock) {
+  const due = sql`(${items.dueOn}, ${items.dueTime})`
+  return db
+    .select({
+      id: items.id,
+      title: items.title,
+      time: sql<string>`${items.dueTime}`,
+    })
+    .from(items)
+    .innerJoin(spaceMember, inSpacesOf(userId))
+    .where(
+      and(
+        openTasksFor(userId, until.day),
+        isNotNull(items.dueTime),
+        sql`${due} > (${since.day}::date, ${since.time}::text)`,
+        sql`${due} <= (${until.day}::date, ${until.time}::text)`,
+      ),
+    )
+    .orderBy(asc(items.dueOn), asc(items.dueTime), desc(items.priority))
 }
 
 /** What other members added or checked off in the user's spaces, newest first. */
@@ -135,48 +159,81 @@ export async function keepLatestDevices(userId: string) {
 
 const localeOf = (value: string): Locale => (isLocale(value) ? value : 'en')
 
-let running = false
-
-export async function runNotifications(now = new Date()) {
-  if (running || !env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return
-  running = true
-  try {
-    webpush.setVapidDetails(
-      env.VAPID_SUBJECT,
-      env.VAPID_PUBLIC_KEY,
-      env.VAPID_PRIVATE_KEY,
-    )
-    const subscriptions = await db.select().from(pushSubscription)
-    for (const subscription of subscriptions) {
-      if (subscription.changes) await noticeChanges(subscription, now)
-      if (!subscription.reminders) continue
-      const clock = localClock(now, subscription.timeZone)
-      if (!clock || clock.hour < morning) continue
-      if (subscription.remindedOn && subscription.remindedOn >= clock.day)
-        continue
-      const message = reminderMessage(
-        await dueTasks(subscription.userId, clock.day),
-        localeOf(subscription.locale),
+/** A job that does nothing without keys, never overlaps itself, and logs what goes wrong. */
+function notificationJob(work: (now: Date) => Promise<void>) {
+  let running = false
+  return async (now = new Date()) => {
+    if (running || !env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return
+    running = true
+    try {
+      webpush.setVapidDetails(
+        env.VAPID_SUBJECT,
+        env.VAPID_PUBLIC_KEY,
+        env.VAPID_PRIVATE_KEY,
       )
-      if (message)
-        await send(subscription, { ...message, tag: `due-${clock.day}` })
-      await db
-        .update(pushSubscription)
-        .set({ remindedOn: clock.day })
-        .where(eq(pushSubscription.id, subscription.id))
+      await work(now)
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          level: 'error',
+          msg: 'notifications failed',
+          error: String(error),
+        }),
+      )
+    } finally {
+      running = false
     }
-  } catch (error) {
-    console.error(
-      JSON.stringify({
-        level: 'error',
-        msg: 'notifications failed',
-        error: String(error),
-      }),
-    )
-  } finally {
-    running = false
   }
 }
+
+export const runNotifications = notificationJob(async (now) => {
+  const subscriptions = await db.select().from(pushSubscription)
+  for (const subscription of subscriptions) {
+    if (subscription.changes) await noticeChanges(subscription, now)
+    if (!subscription.reminders) continue
+    const clock = localClock(now, subscription.timeZone)
+    if (!clock || clock.hour < morning) continue
+    if (subscription.remindedOn && subscription.remindedOn >= clock.day)
+      continue
+    const message = reminderMessage(
+      await dueTasks(subscription.userId, clock.day),
+      localeOf(subscription.locale),
+    )
+    if (message)
+      await send(subscription, { ...message, tag: `due-${clock.day}` })
+    await db
+      .update(pushSubscription)
+      .set({ remindedOn: clock.day })
+      .where(eq(pushSubscription.id, subscription.id))
+  }
+})
+
+/**
+ * Sends each task at its time in the device's zone. Times in the hour that repeats when summer
+ * time ends are sent twice; comparing moments instead of clock times would fix that.
+ */
+export const runTimedReminders = notificationJob(async (now) => {
+  const subscriptions = await db
+    .select()
+    .from(pushSubscription)
+    .where(eq(pushSubscription.reminders, true))
+  for (const subscription of subscriptions) {
+    const since = localClock(subscription.timedSince, subscription.timeZone)
+    const until = localClock(now, subscription.timeZone)
+    if (!since || !until || now <= subscription.timedSince) continue
+    const tasks = await timedTasks(subscription.userId, since, until)
+    for (const task of tasks) {
+      await send(subscription, {
+        ...timedMessage(task, localeOf(subscription.locale)),
+        tag: `task-${task.id}`,
+      })
+    }
+    await db
+      .update(pushSubscription)
+      .set({ timedSince: now })
+      .where(eq(pushSubscription.id, subscription.id))
+  }
+})
 
 async function noticeChanges(
   subscription: typeof pushSubscription.$inferSelect,

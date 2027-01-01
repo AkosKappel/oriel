@@ -487,7 +487,7 @@ function ItemEditor({ store, item }: { store: Store; item: Item }) {
         )}
 
         {item.type === 'task' && !item.completed_at && (
-          <div className="mb-2 flex min-h-11 items-center gap-4 text-sm">
+          <div className="mb-2 flex min-h-11 flex-wrap items-center gap-x-4 text-sm">
             <label htmlFor={dueId} className="text-muted-foreground">
               {m.field_due()}
             </label>
@@ -502,6 +502,18 @@ function ItemEditor({ store, item }: { store: Store; item: Item }) {
               }
               className="min-h-11 bg-transparent text-foreground outline-none focus-visible:rounded-sm focus-visible:outline-2 disabled:opacity-50"
             />
+            {item.due_on && (
+              <input
+                type="time"
+                aria-label={m.field_due_time()}
+                value={item.due_time ?? ''}
+                disabled={!editable}
+                onChange={(event) =>
+                  void store.setItemDueTime(item.id, event.target.value || null)
+                }
+                className="min-h-11 bg-transparent text-foreground outline-none focus-visible:rounded-sm focus-visible:outline-2 disabled:opacity-50"
+              />
+            )}
             {item.due_on && editable && (
               <Button
                 onPress={() => void store.setItemDue(item.id, null)}

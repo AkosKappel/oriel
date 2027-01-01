@@ -27,6 +27,7 @@ const items = new Table(
     priority: column.integer,
     status: column.text,
     due_on: column.text,
+    due_time: column.text,
     repeat: column.text,
     snoozed_until: column.text,
     assigned_to: column.text,
@@ -107,6 +108,12 @@ export const statusSchema = z.enum(['in_progress', 'waiting']).nullable()
 /** A calendar day (`2026-10-30`), not a moment: due "on Friday" stays Friday in every time zone. */
 export const dueSchema = z.iso.date().nullable()
 
+/** A time on the due day (`18:00`), by the clock wherever the device is, like the day itself. */
+export const dueTimeSchema = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+  .nullable()
+
 export const repeatSchema = z.enum(['daily', 'weekly', 'monthly']).nullable()
 export type Repeat = NonNullable<z.infer<typeof repeatSchema>>
 
@@ -131,6 +138,7 @@ export const itemSchema = z.object({
   priority: prioritySchema.catch(0),
   status: statusSchema.catch(null),
   due_on: dueSchema.catch(null),
+  due_time: dueTimeSchema.catch(null),
   // A finished repeating task stays open with its due day moved on.
   repeat: repeatSchema.catch(null),
   // Off home until this day; in a shared space, for every member (like a pin).

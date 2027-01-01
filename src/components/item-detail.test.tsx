@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { NewItem } from '#/data/schema'
@@ -137,6 +137,18 @@ describe('ItemDetail', () => {
     await user.click(await findUndo('Water plants: next due 12 January'))
     await waitFor(() => expect(item()?.due_on).toBe('2099-01-05'))
     expect(item()?.completed_at).toBeNull()
+  })
+
+  it('offers a time once a task has a due day', async () => {
+    const { id, item } = await openItem({ type: 'task', title: 'Dentist' })
+    await screen.findByLabelText('Due')
+    expect(screen.queryByLabelText('Time')).toBeNull()
+
+    await store.setItemDue(id, '2099-01-05')
+    fireEvent.change(await screen.findByLabelText('Time'), {
+      target: { value: '18:00' },
+    })
+    await waitFor(() => expect(item()?.due_time).toBe('18:00'))
   })
 
   it('offers to archive a list once its last entry is checked', async () => {

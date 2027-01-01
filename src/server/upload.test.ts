@@ -191,6 +191,28 @@ describe.skipIf(!process.env.DATABASE_URL)('applyUpload', async () => {
     expect(await findItem(task.id)).toMatchObject({ dueOn: null })
   })
 
+  it('stores a due time and refuses anything but hours and minutes', async () => {
+    const task = put(
+      'items',
+      itemRow(aliceSpace, { due_on: '2026-11-01', due_time: '18:00' }),
+    )
+    const wrong = put(
+      'items',
+      itemRow(aliceSpace, { due_on: '2026-11-01', due_time: '25:00' }),
+    )
+    const result = await applyUpload(alice, [task, wrong])
+    expect(result.rejected).toHaveLength(1)
+    expect(await findItem(task.id)).toMatchObject({ dueTime: '18:00' })
+
+    await applyUpload(alice, [
+      { op: 'PATCH', table: 'items', id: task.id, data: { due_time: null } },
+    ])
+    expect(await findItem(task.id)).toMatchObject({
+      dueOn: '2026-11-01',
+      dueTime: null,
+    })
+  })
+
   it('assigns a task only to a member of its space', async () => {
     const task = put('items', itemRow(aliceSpace, { assigned_to: bob }))
     const own = put('items', itemRow(aliceSpace, { assigned_to: alice }))

@@ -441,6 +441,7 @@
   "label_remove": "Remove label {label}",
   "field_status": "Status",
   "field_due": "Due",
+  "field_due_time": "Time",
   "no_date": "No date",
   "field_for": "For",
   "for_anyone": "Anyone",

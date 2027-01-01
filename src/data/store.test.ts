@@ -198,6 +198,25 @@ describe('organizing items', () => {
     await expect(store.setItemDue(id, '2026-11-01T10:00:00Z')).rejects.toThrow()
   })
 
+  it('keeps a due time with its day and clears both together', async () => {
+    const id = await store.createItem(
+      { type: 'task', title: 'Call the dentist' },
+      { dueOn: '2026-11-01', dueTime: '18:00' },
+    )
+    const due = () =>
+      database.get('SELECT due_on, due_time FROM items WHERE id = ?', [id])
+    expect(await due()).toEqual({ due_on: '2026-11-01', due_time: '18:00' })
+
+    await store.setItemDueTime(id, '09:30')
+    await store.setItemDue(id, '2026-11-02')
+    expect(await due()).toEqual({ due_on: '2026-11-02', due_time: '09:30' })
+
+    await store.setItemDue(id, null)
+    expect(await due()).toEqual({ due_on: null, due_time: null })
+    for (const time of ['24:00', '9:30', '18:00:00'])
+      await expect(store.setItemDueTime(id, time)).rejects.toThrow()
+  })
+
   it('moves a repeating task on instead of finishing it', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-30T10:00:00') })
     try {

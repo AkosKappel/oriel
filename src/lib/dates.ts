@@ -54,6 +54,12 @@ export function localDay(date: Date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+/** The device's time as `HH:MM`, the form due times are stored in. */
+export function localTime(date: Date) {
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
 /** "Due today", "Due tomorrow", "Due 3 November", or "Overdue since 27 October". */
 export function describeDue(due: string, today: string) {
   if (due === today) return m.due_today()

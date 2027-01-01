@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { organizeItems, sortEntries } from './organize'
 import {
   dueSchema,
+  dueTimeSchema,
   type Entry,
   entrySchema,
   type Item,
@@ -97,7 +98,7 @@ function icsLine(name: string, value: string) {
 const icsDay = (day: string) => day.replaceAll('-', '')
 
 /**
- * Open tasks with a due day as all-day events, for any calendar app. The task id is the event's
+ * Open tasks with a due day as events, for any calendar app: at their time, or all day without one. The task id is the event's
  * UID, so importing a newer file updates the events instead of doubling them.
  */
 export function toCalendar(items: Item[], exportedAt: Date) {
@@ -120,8 +121,13 @@ export function toCalendar(items: Item[], exportedAt: Date) {
         'BEGIN:VEVENT',
         `UID:${item.id}@oriel`,
         `DTSTAMP:${stamp}`,
-        `DTSTART;VALUE=DATE:${icsDay(due)}`,
-        `DTEND;VALUE=DATE:${icsDay(next.toISOString().slice(0, 10))}`,
+        ...(item.due_time
+          ? // No zone: the same time by the clock wherever the calendar is, like in the app.
+            [`DTSTART:${icsDay(due)}T${item.due_time.replace(':', '')}00`]
+          : [
+              `DTSTART;VALUE=DATE:${icsDay(due)}`,
+              `DTEND;VALUE=DATE:${icsDay(next.toISOString().slice(0, 10))}`,
+            ]),
         icsLine('SUMMARY', item.title),
         ...(item.body ? [icsLine('DESCRIPTION', item.body)] : []),
         'END:VEVENT',
@@ -152,6 +158,7 @@ export function download(filename: string, content: string, type: string) {
 const importedItemSchema = itemSchema.extend({
   status: statusSchema.optional().default(null),
   due_on: dueSchema.optional().default(null),
+  due_time: dueTimeSchema.optional().default(null),
   repeat: repeatSchema.optional().default(null),
   snoozed_until: dueSchema.optional().default(null),
   assigned_to: z.string().nullish().default(null),

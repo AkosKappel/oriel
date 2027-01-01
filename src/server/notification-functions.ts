@@ -69,7 +69,7 @@ export const saveSubscription = createServerFn({ method: 'POST' })
       reminders: data.reminders,
       changes: data.changes,
     }
-    // Changes count from when they are turned on, so what happened before is not sent; changing
+    // Changes and due times count from when they are turned on, so what came before is not sent; changing
     // the other setting leaves pending changes alone.
     await db
       .insert(pushSubscription)
@@ -79,6 +79,7 @@ export const saveSubscription = createServerFn({ method: 'POST' })
         set: {
           ...values,
           changesSince: sql`case when ${pushSubscription.changes} then ${pushSubscription.changesSince} else now() end`,
+          timedSince: sql`case when ${pushSubscription.reminders} then ${pushSubscription.timedSince} else now() end`,
         },
       })
     await keepLatestDevices(context.userId)

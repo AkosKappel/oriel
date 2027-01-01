@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { parseAppend, parseCapture, readDueDay, readEntryLine } from './capture'
+import {
+  parseAppend,
+  parseCapture,
+  readDue,
+  readDueDay,
+  readEntryLine,
+} from './capture'
 import type { Item } from './schema'
 
 describe('parseCapture', () => {
@@ -300,5 +306,61 @@ describe('readDueDay with dates and phrases', () => {
     }
     expect(due('next week')).toBeNull()
     expect(due('Rent 31/2')).toBeNull()
+  })
+})
+
+describe('readDue', () => {
+  const now = { day: '2026-11-09', time: '12:00' }
+  const read = (title: string, locale: 'en' | 'hu' | 'sk' = 'en') =>
+    readDue(title, now, locale)
+
+  it('reads a day and a time in either order', () => {
+    const call = { title: 'Call the dentist', due: '2026-11-10', time: '18:00' }
+    expect(read('Call the dentist tomorrow at 18:00')).toEqual(call)
+    expect(read('Call the dentist at 6 pm tomorrow')).toEqual(call)
+    expect(read('Call the dentist tomorrow, 6:00pm.')).toEqual(call)
+    expect(read('Zavolať zubárovi zajtra o 18:00', 'sk')).toEqual({
+      ...call,
+      title: 'Zavolať zubárovi',
+    })
+    expect(read('Fogorvos holnap 18:00-kor', 'hu')).toEqual({
+      ...call,
+      title: 'Fogorvos',
+    })
+  })
+
+  it('takes a time alone as the next time the clock shows it', () => {
+    expect(read('Take out the bins 20:30')).toEqual({
+      title: 'Take out the bins',
+      due: '2026-11-09',
+      time: '20:30',
+    })
+    expect(read('Stand-up at 9:15')).toEqual({
+      title: 'Stand-up',
+      due: '2026-11-10',
+      time: '09:15',
+    })
+    expect(read('Lunch 12 am')?.time).toBe('00:00')
+    expect(read('Lunch 12:30 pm')?.time).toBe('12:30')
+  })
+
+  it('still reads a day alone', () => {
+    expect(read('Pay rent fri')).toEqual({
+      title: 'Pay rent',
+      due: '2026-11-13',
+      time: null,
+    })
+  })
+
+  it('leaves amounts, impossible times and bare times alone', () => {
+    for (const title of [
+      'Dinner at 6',
+      'Buy 2 kg',
+      'Meet at 25:00',
+      'Meet at 10:75',
+      'Meet 13 pm',
+      'at 18:00',
+    ])
+      expect(read(title)).toBeNull()
   })
 })

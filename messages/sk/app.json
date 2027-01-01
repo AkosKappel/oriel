@@ -476,6 +476,7 @@
   "label_remove": "Odstrániť štítok {label}",
   "field_status": "Stav",
   "field_due": "Termín",
+  "field_due_time": "Čas",
   "no_date": "Bez dátumu",
   "field_for": "Pre",
   "for_anyone": "Hocikoho",

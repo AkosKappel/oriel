@@ -49,10 +49,12 @@ describe('localClock', () => {
     expect(localClock(now, 'Europe/Bratislava')).toEqual({
       day: '2026-10-31',
       hour: 0,
+      time: '00:30',
     })
     expect(localClock(now, 'America/New_York')).toEqual({
       day: '2026-10-30',
       hour: 19,
+      time: '19:30',
     })
     expect(localClock(now, 'Mars/Olympus')).toBeNull()
   })
@@ -131,9 +133,8 @@ describe.skipIf(!process.env.DATABASE_URL)('runNotifications', async () => {
   const { db } = await import('#/server/db')
   const { items, pushSubscription, user } = await import('#/server/db/schema')
   const { ensurePersonalSpace } = await import('#/server/spaces')
-  const { dueTasks, keepLatestDevices, runNotifications } = await import(
-    '#/server/notifications'
-  )
+  const { dueTasks, keepLatestDevices, runNotifications, runTimedReminders } =
+    await import('#/server/notifications')
 
   // The push service is the network; what web-push is asked to send is checked instead.
   const send = vi.mocked(webpush.sendNotification).mockResolvedValue({
@@ -255,6 +256,65 @@ describe.skipIf(!process.env.DATABASE_URL)('runNotifications', async () => {
       .from(pushSubscription)
       .where(eq(pushSubscription.userId, userId))
     expect(saved.remindedOn).toBe('2026-10-30')
+  })
+
+  it('sends a task once at its time, by the clock of each device', async () => {
+    const at = { dueOn: '2026-12-01', dueTime: '18:00' }
+    const call = task('Call the dentist', at)
+    await db
+      .insert(items)
+      .values([
+        call,
+        task('Later', { ...at, dueTime: '18:01' }),
+        task('No time', { dueOn: '2026-12-01' }),
+        task('Done', { ...at, completedAt: new Date() }),
+        task('Snoozed', { ...at, snoozedUntil: '2026-12-02' }),
+      ])
+    const device = (timeZone: string, overrides = {}) => ({
+      userId,
+      endpoint: `https://push.example.com/${timeZone}`,
+      p256dh: 'key',
+      auth: 'auth',
+      timeZone,
+      timedSince: new Date('2026-12-01T12:00:00Z'),
+      ...overrides,
+    })
+    await db.delete(pushSubscription).where(eq(pushSubscription.userId, userId))
+    await db
+      .insert(pushSubscription)
+      .values([
+        device('Europe/Bratislava'),
+        device('America/New_York', { locale: 'sk' }),
+        device('UTC', { reminders: false, changes: true }),
+      ])
+    send.mockClear()
+    const sent = () =>
+      send.mock.calls.map(([target, payload]) => [
+        target.endpoint.split('/').slice(3).join('/'),
+        JSON.parse(String(payload)),
+      ])
+    const message = (body: string) => ({
+      title: 'Call the dentist',
+      body,
+      url: `/items/${call.id}`,
+      tag: `task-${call.id}`,
+    })
+
+    await runTimedReminders(new Date('2026-12-01T16:59:30Z'))
+    expect(sent()).toEqual([])
+    // 18:00 in Bratislava; a second run in the same minute sends nothing more.
+    await runTimedReminders(new Date('2026-12-01T17:00:10Z'))
+    await runTimedReminders(new Date('2026-12-01T17:00:50Z'))
+    expect(sent()).toEqual([['Europe/Bratislava', message('At 18:00')]])
+
+    // 18:00 in New York, six hours later, in that device's language. Nothing was checked in
+    // between, so the other task is only late, not lost.
+    send.mockClear()
+    await runTimedReminders(new Date('2026-12-01T23:00:10Z'))
+    expect(sent()).toHaveLength(2)
+    expect(sent()).toContainEqual(['America/New_York', message('O 18:00')])
+    expect(sent().map(([, { title }]) => title)).toContain('Later')
+    await db.delete(pushSubscription).where(eq(pushSubscription.userId, userId))
   })
 
   it('gathers what other members added or checked off since the last notice', async () => {

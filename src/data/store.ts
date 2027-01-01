@@ -13,6 +13,7 @@ import {
   appSchema,
   bodySchema,
   dueSchema,
+  dueTimeSchema,
   type Entry,
   entrySchema,
   entryTextSchema,
@@ -170,7 +171,7 @@ export function createStore(database: CommonPowerSyncDatabase) {
   /** Stores an item and its entries in one transaction, in the given order. */
   async function insertItem(
     { type, title, body, entries: texts }: Required<NewItem>,
-    dueOn: string | null,
+    due: { on: string | null; time: string | null },
     chosenSpaceId: string | undefined,
   ) {
     // A shared space when capturing into one, otherwise the owner's personal space.
@@ -190,7 +191,8 @@ export function createStore(database: CommonPowerSyncDatabase) {
         pinned_at: null,
         priority: 0,
         status: null,
-        due_on: dueOn,
+        due_on: due.on,
+        due_time: due.time,
         repeat: null,
         snoozed_until: null,
         assigned_to: null,
@@ -380,11 +382,14 @@ export function createStore(database: CommonPowerSyncDatabase) {
     /** Creates an item, and for a list its entries, in one transaction. */
     async createItem(
       input: NewItem,
-      options: { spaceId?: string; dueOn?: string } = {},
+      options: { spaceId?: string; dueOn?: string; dueTime?: string } = {},
     ) {
       return insertItem(
         newItemSchema.parse(input),
-        dueSchema.parse(options.dueOn ?? null),
+        {
+          on: dueSchema.parse(options.dueOn ?? null),
+          time: dueTimeSchema.parse(options.dueTime ?? null),
+        },
         options.spaceId,
       )
     },
@@ -412,7 +417,7 @@ export function createStore(database: CommonPowerSyncDatabase) {
           body: source.body,
           entries: rows.map((row) => row.text),
         },
-        null,
+        { on: null, time: null },
         source.space_id ?? undefined,
       )
     },
@@ -507,11 +512,23 @@ export function createStore(database: CommonPowerSyncDatabase) {
       )
     },
 
+    /** Sets the due day; clearing it clears its time too. */
     async setItemDue(id: string, due: string | null) {
       const parsed = dueSchema.parse(due)
       await saved(
         items.update(id, (draft) => {
           draft.due_on = parsed
+          if (parsed === null) draft.due_time = null
+          draft.updated_at = now()
+        }),
+      )
+    },
+
+    async setItemDueTime(id: string, time: string | null) {
+      const parsed = dueTimeSchema.parse(time)
+      await saved(
+        items.update(id, (draft) => {
+          draft.due_time = parsed
           draft.updated_at = now()
         }),
       )

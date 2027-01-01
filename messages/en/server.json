@@ -48,6 +48,7 @@
       }
     }
   ],
+  "push_task_at": "At {time}",
   "push_changes_title": "{count} changes in your spaces",
   "push_and_more": "{text}, and {count} more",
   "err_email_unverified": "Confirm your email first: open the link we sent you, or send a new one from your account page. You can share the link meanwhile.",

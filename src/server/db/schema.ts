@@ -188,6 +188,8 @@ export const items = pgTable(
     status: text(),
     // A calendar day, for tasks.
     dueOn: date({ mode: 'string' }),
+    // `18:00` on that day, by the clock in the reader's own zone; null for any time.
+    dueTime: text(),
     repeat: text(),
     // Off home until this day.
     snoozedUntil: date({ mode: 'string' }),
@@ -206,6 +208,10 @@ export const items = pgTable(
     check('items_priority', sql`${t.priority} between 0 and 3`),
     check('items_status', sql`${t.status} in ('in_progress', 'waiting')`),
     check('items_repeat', sql`${t.repeat} in ('daily', 'weekly', 'monthly')`),
+    check(
+      'items_due_time',
+      sql`${t.dueTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`,
+    ),
     check('items_title_length', sql`char_length(${t.title}) between 1 and 200`),
   ],
 )
@@ -306,7 +312,9 @@ export const pushSubscription = pgTable(
     locale: text().default('en').notNull(),
     // The device's day the last reminder went out, so restarts never send twice.
     remindedOn: date({ mode: 'string' }),
-    // What the device asked for: the morning reminder, and changes other members make.
+    // Due times up to this moment have been notified (or passed before the device asked).
+    timedSince: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    // What the device asked for: reminders of tasks, and changes other members make.
     reminders: boolean().default(true).notNull(),
     changes: boolean().default(false).notNull(),
     // Changes up to this moment have been notified (or were made before the device asked).

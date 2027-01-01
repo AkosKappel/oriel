@@ -21,6 +21,7 @@ const item = (overrides: Partial<Item> & Pick<Item, 'id' | 'type'>): Item => ({
   priority: 0,
   status: null,
   due_on: null,
+  due_time: null,
   repeat: null,
   snoozed_until: null,
   assigned_to: null,

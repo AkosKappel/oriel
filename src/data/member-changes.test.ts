@@ -15,6 +15,7 @@ const item = (fields: Partial<Item>): Item => ({
   priority: 0,
   status: null,
   due_on: null,
+  due_time: null,
   repeat: null,
   snoozed_until: null,
   assigned_to: null,

@@ -25,7 +25,8 @@ export function organizeItems(items: Item[], type?: ItemType): OrganizedItems {
   pinned.sort((a, b) => newestFirst(a.pinned_at, b.pinned_at))
   open.sort(
     (a, b) =>
-      soonestDue(a.due_on, b.due_on) ||
+      soonest(a.due_on, b.due_on) ||
+      soonest(a.due_time, b.due_time) ||
       b.priority - a.priority ||
       newestFirst(since(a), since(b)),
   )
@@ -40,8 +41,8 @@ const since = (item: Item) =>
     ? item.snoozed_until
     : item.created_at
 
-/** Earlier days first; anything without a day after everything with one. */
-function soonestDue(a: string | null, b: string | null) {
+/** Earlier days (or times) first; anything without one after everything with one. */
+function soonest(a: string | null, b: string | null) {
   if (a === b) return 0
   if (a === null) return 1
   if (b === null) return -1
@@ -121,7 +122,7 @@ export function itemsInView(
   if (view === 'snoozed') {
     return active
       .filter((item) => isSnoozed(item, today))
-      .sort((a, b) => soonestDue(a.snoozed_until, b.snoozed_until))
+      .sort((a, b) => soonest(a.snoozed_until, b.snoozed_until))
   }
   return active.filter((item) => !isSnoozed(item, today))
 }

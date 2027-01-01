@@ -88,6 +88,23 @@ describe('CaptureBar', () => {
     ).toMatchObject({ due_on: null })
   })
 
+  it('sets a due time from the end of a task', async () => {
+    const user = userEvent.setup()
+    renderPage(<CaptureBar store={store} preferredType="task" />)
+    const field = await screen.findByRole('textbox', { name: 'New task' })
+    const today = localDay(new Date())
+
+    await user.type(field, 'Call the dentist tomorrow at 18:00')
+    expect(screen.getByText(/^Due \w+day.*, 18:00$/)).toBeTruthy()
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(store.items.size).toBe(1))
+    expect(store.items.toArray[0]).toMatchObject({
+      title: 'Call the dentist',
+      due_on: nextDue(today, 'daily', today),
+      due_time: '18:00',
+    })
+  })
+
   it('ignores Enter on an empty field', async () => {
     const user = userEvent.setup()
     renderPage(<CaptureBar store={store} preferredType="task" />)

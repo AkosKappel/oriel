@@ -84,6 +84,7 @@ describe('ItemList pages', () => {
         priority: 0 as const,
         status: null,
         due_on: null,
+        due_time: null,
         repeat: null,
         snoozed_until: null,
         assigned_to: null,

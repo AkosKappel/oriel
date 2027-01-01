@@ -35,6 +35,7 @@
       }
     }
   ],
+  "push_task_at": "{time}-kor",
   "push_changes_title": "{count} változás a tereidben",
   "push_and_more": "{text}, és még {count}",
   "err_email_unverified": "Előbb erősítsd meg az e-mail-címed: nyisd meg a küldött linket, vagy kérj újat a fiókod oldalán. Addig a linket megoszthatod.",

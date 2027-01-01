@@ -62,7 +62,7 @@
   "about_w5": "Kitűzés, elhalasztás egy adott napig, archiválás és egy kuka, amely 30 napig őrzi a törölt dolgokat, azonnali visszavonással törlés, ürítés vagy áthelyezés után.",
   "about_w6": "Keresés a címekben, a szövegben és a listatételekben, az eszközön és offline is, valamint parancspaletta (Ctrl+K) billentyűzethez.",
   "about_w7": "Közös terek meghívó linkekkel, és szerepek arra, ki szerkeszthet és ki csak nézhet. Látod, ki mit adott hozzá és pipált ki, ki nézi még ugyanazt a listát, és mi változott mostanában.",
-  "about_w8": "Választható értesítések: reggeli emlékeztető az aznapi feladatokról, és arról, amit mások hozzáadnak vagy kipipálnak.",
+  "about_w8": "Választható értesítések: reggelente az aznapi feladatokról, egy feladatról a megadott időpontban, és arról, amit mások hozzáadnak vagy kipipálnak.",
   "about_w9": "Alkalmazásként telepíthető, angolul, magyarul és szlovákul, világos és sötét témával, széles képernyőn a lista és a megnyitott elem egymás mellett.",
   "about_w10": "Exportálás JSON-ba, Markdownba vagy naptárfájlba bármikor, és JSON visszaimportálása.",
   "about_data": "Az adataid",
