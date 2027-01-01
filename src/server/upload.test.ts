@@ -407,15 +407,13 @@ describe.skipIf(!process.env.DATABASE_URL)('applyUpload', async () => {
       put('items', itemRow(aliceSpace, { status: 'done' })),
       put('items', itemRow(aliceSpace, { due_on: '2026-13-01' })),
       list,
-      // An entry must be in its list's space.
-      put('entries', entryRow(list.id, bobSpace)),
+      // An entry needs its list.
       put('entries', entryRow(crypto.randomUUID(), aliceSpace)),
       good,
     ])
 
     expect(result.applied).toBe(2)
     expect(result.rejected.map((rejection) => rejection.reason)).toEqual([
-      'invalid',
       'invalid',
       'invalid',
       'invalid',
@@ -667,10 +665,7 @@ describe.skipIf(!process.env.DATABASE_URL)('applyUpload', async () => {
         data: entryRow(list.id, bobSpace),
       },
     ])
-    expect(refused.rejected.map(({ table }) => table)).toEqual([
-      'items',
-      'entries',
-    ])
+    expect(refused.rejected.map(({ table }) => table)).toEqual(['items'])
     const [kept] = await db
       .select()
       .from(entries)
@@ -680,5 +675,75 @@ describe.skipIf(!process.env.DATABASE_URL)('applyUpload', async () => {
       spaceId: aliceSpace,
       text: 'Milk',
     })
+  })
+
+  it('puts an entry in the space its list is in now', async () => {
+    const { createSharedSpace } = await import('#/server/sharing')
+    const { space } = await import('#/server/db/schema')
+    const shared = await createSharedSpace(alice, 'Shared')
+    const list = put('items', itemRow(shared, { type: 'list' }))
+    await applyUpload(alice, [list])
+
+    // Added offline, before this device knew that the list had moved.
+    const late = put('entries', entryRow(list.id, aliceSpace, 'Added offline'))
+    expect((await applyUpload(alice, [late])).rejected).toEqual([])
+    const [added] = await db
+      .select()
+      .from(entries)
+      .where(eq(entries.id, late.id))
+    expect(added).toMatchObject({ spaceId: shared, text: 'Added offline' })
+
+    // The list's space decides who may add, not the one the device names.
+    const strangers = put('entries', entryRow(list.id, bobSpace))
+    expect((await applyUpload(bob, [strangers])).rejected).toMatchObject([
+      { reason: 'forbidden' },
+    ])
+    await db.delete(space).where(eq(space.id, shared))
+  })
+
+  it('keeps newer edits when an outdated device moves the item or sends it again', async () => {
+    const { createSharedSpace } = await import('#/server/sharing')
+    const { space } = await import('#/server/db/schema')
+    const shared = await createSharedSpace(alice, 'Shared')
+    const list = put('items', itemRow(aliceSpace, { type: 'list' }))
+    const milk = put('entries', entryRow(list.id, aliceSpace))
+    await applyUpload(alice, [list, milk])
+    const edits: Operation[] = [
+      {
+        op: 'PATCH',
+        table: 'items',
+        id: list.id,
+        data: { title: 'Newer title', body: 'Newer text' },
+      },
+      {
+        op: 'PATCH',
+        table: 'entries',
+        id: milk.id,
+        data: { text: 'Oat milk' },
+      },
+    ]
+    await applyUpload(alice, edits)
+
+    await applyUpload(alice, [list, milk])
+    expect(await findItem(list.id)).toMatchObject({ title: 'Newer title' })
+
+    const moved = await applyUpload(alice, [
+      { op: 'DELETE', table: 'items', id: list.id },
+      { ...list, data: { ...list.data, space_id: shared } },
+      { op: 'DELETE', table: 'entries', id: milk.id },
+      { ...milk, data: entryRow(list.id, shared) },
+    ])
+    expect(moved.rejected).toEqual([])
+    expect(await findItem(list.id)).toMatchObject({
+      spaceId: shared,
+      title: 'Newer title',
+      body: 'Newer text',
+    })
+    const [entry] = await db
+      .select()
+      .from(entries)
+      .where(eq(entries.id, milk.id))
+    expect(entry).toMatchObject({ spaceId: shared, text: 'Oat milk' })
+    await db.delete(space).where(eq(space.id, shared))
   })
 })

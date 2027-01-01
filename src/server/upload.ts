@@ -270,7 +270,7 @@ export async function applyUpload(userId: string, operations: Operation[]) {
     }
 
     // A move re-sends an item and its entries as a DELETE and then a PUT (`moveItem`). Keeping
-    // the rows instead keeps their history, and a PUT the server refuses cannot lose them.
+    // the rows instead keeps newer edits, and a PUT the server refuses cannot lose them.
     const lastPut = new Map(
       operations.flatMap((operation, index) =>
         operation.op === 'PUT'
@@ -394,58 +394,74 @@ async function applyOperation(
   log: Log,
 ): Promise<'applied' | 'skipped'> {
   if (table === 'items') {
-    const [existing] = await tx
-      .select({ spaceId: items.spaceId })
-      .from(items)
-      .where(eq(items.id, id))
+    const [existing] = await tx.select().from(items).where(eq(items.id, id))
 
     if (op === 'PUT') {
       if (isUnowned(data)) return 'skipped'
       const row = parse(itemPut, data)
       await requireEditor(row.space_id)
-      if (existing) await requireEditor(existing.spaceId)
-      if (existing && existing.spaceId !== row.space_id) {
+      // A device sends the full row of an item the server has only for a move, an Undo or a retry,
+      // never for an edit. Its copy may be outdated, so the server's stays and only the space counts.
+      if (existing) {
+        await requireEditor(existing.spaceId)
+        if (existing.spaceId === row.space_id) return 'skipped'
         await leaveSpace(tx, id, existing.spaceId)
-      }
-      // Someone who is not in the target space (removed a moment ago) leaves the task unassigned
-      // instead of the whole move being refused.
-      const assignedTo = (await isAssignable(tx, row.space_id, row.assigned_to))
-        ? row.assigned_to
-        : null
-      const values = {
-        spaceId: row.space_id,
-        type: row.type,
-        title: row.title,
-        body: row.body,
-        completedAt: row.completed_at,
-        completedBy: markedBy(row.completed_at, userId),
-        pinnedAt: row.pinned_at,
-        priority: row.priority,
-        status: row.status,
-        dueOn: row.due_on,
-        dueTime: row.due_time,
-        repeat: row.repeat,
-        snoozedUntil: row.snoozed_until,
-        assignedTo,
-        labels: row.labels,
-        archivedAt: row.archived_at,
-        deletedAt: row.deleted_at,
-        deletedBy: markedBy(row.deleted_at, userId),
-        createdAt: row.created_at,
-        updatedAt: row.updated_at,
-      }
-      await tx
-        .insert(items)
-        .values({ id, createdBy: userId, ...values })
-        .onConflictDoUpdate({ target: items.id, set: values })
-      if (existing && existing.spaceId !== row.space_id) {
-        // Also the entries the mover's device had not received yet, so it does not re-send them.
+        // Someone who is not in the target space leaves the task unassigned instead of the whole
+        // move being refused.
+        const assigneeStays = await isAssignable(
+          tx,
+          row.space_id,
+          existing.assignedTo,
+        )
+        await tx
+          .update(items)
+          .set({
+            spaceId: row.space_id,
+            completedBy: markedBy(existing.completedAt, userId),
+            deletedBy: markedBy(existing.deletedAt, userId),
+            assignedTo: assigneeStays ? existing.assignedTo : null,
+          })
+          .where(eq(items.id, id))
+        // All of them, also those the mover's device had not received yet.
         await tx
           .update(entries)
           .set({ spaceId: row.space_id })
           .where(eq(entries.itemId, id))
+        await recordVersion(tx, id, existing.body, userId)
+        return 'applied'
       }
-      if (!existing) await log(row.space_id, id, null, 'added')
+      const assignedTo = (await isAssignable(tx, row.space_id, row.assigned_to))
+        ? row.assigned_to
+        : null
+      await tx
+        .insert(items)
+        .values({
+          id,
+          createdBy: userId,
+          spaceId: row.space_id,
+          type: row.type,
+          title: row.title,
+          body: row.body,
+          completedAt: row.completed_at,
+          completedBy: markedBy(row.completed_at, userId),
+          pinnedAt: row.pinned_at,
+          priority: row.priority,
+          status: row.status,
+          dueOn: row.due_on,
+          dueTime: row.due_time,
+          repeat: row.repeat,
+          snoozedUntil: row.snoozed_until,
+          assignedTo,
+          labels: row.labels,
+          archivedAt: row.archived_at,
+          deletedAt: row.deleted_at,
+          deletedBy: markedBy(row.deleted_at, userId),
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+        })
+        // The same batch sent twice at once, by two tabs.
+        .onConflictDoNothing()
+      await log(row.space_id, id, null, 'added')
       await recordVersion(tx, id, row.body, userId)
       return 'applied'
     }
@@ -498,34 +514,33 @@ async function applyOperation(
   if (op === 'PUT') {
     if (isUnowned(data)) return 'skipped'
     const row = parse(entryPut, data)
-    // An entry lives in its list's space; the list must exist and agree.
+    // Kept as it is, like an item: its list's move has already taken it along.
+    if (existing) {
+      await requireEditor(existing.spaceId)
+      return 'skipped'
+    }
+    // An entry lives in its list's space, which may have changed since the device wrote the row.
     const [parent] = await tx
       .select({ spaceId: items.spaceId })
       .from(items)
       .where(eq(items.id, row.item_id))
-    if (!parent || parent.spaceId !== row.space_id) {
-      throw new Rejected('invalid')
-    }
-    await requireEditor(row.space_id)
-    if (existing) await requireEditor(existing.spaceId)
-    if (existing && existing.spaceId !== row.space_id) {
-      await tx.delete(activity).where(eq(activity.entryId, id))
-    }
-    const values = {
-      itemId: row.item_id,
-      spaceId: row.space_id,
-      text: row.text,
-      completedAt: row.completed_at,
-      completedBy: markedBy(row.completed_at, userId),
-      position: row.position,
-      createdAt: row.created_at,
-      updatedAt: row.updated_at,
-    }
+    if (!parent) throw new Rejected('invalid')
+    await requireEditor(parent.spaceId)
     await tx
       .insert(entries)
-      .values({ id, ...values })
-      .onConflictDoUpdate({ target: entries.id, set: values })
-    if (!existing) await log(row.space_id, row.item_id, id, 'added')
+      .values({
+        id,
+        itemId: row.item_id,
+        spaceId: parent.spaceId,
+        text: row.text,
+        completedAt: row.completed_at,
+        completedBy: markedBy(row.completed_at, userId),
+        position: row.position,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+      })
+      .onConflictDoNothing()
+    await log(parent.spaceId, row.item_id, id, 'added')
     return 'applied'
   }
 
