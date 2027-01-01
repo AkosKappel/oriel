@@ -217,9 +217,11 @@ function PastItems({
   query,
   ...context
 }: RowContext & { view: View; items: Item[]; query: string }) {
+  // Only what the list shows: with a filter on, the rest stays in the trash.
   async function emptyTrash() {
     const snapshot = await context.store.deleteTrashedBefore(
       new Date().toISOString(),
+      items.map((item) => item.id),
     )
     const count = snapshot.items.length
     toastWithUndo(m.trash_emptied({ count }), () =>

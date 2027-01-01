@@ -149,3 +149,20 @@ describe('ItemList search', () => {
     expect(screen.queryByRole('link', { name: /Tea/ })).toBeNull()
   })
 })
+
+describe('ItemList trash', () => {
+  it('empties only what the filters show', async () => {
+    const note = await store.createItem({ type: 'note', title: 'Old note' })
+    const task = await store.createItem({ type: 'task', title: 'Old task' })
+    await store.trashItem(note)
+    await store.trashItem(task)
+    renderPage(
+      <ItemList store={store} spaces={new Map()} view="trash" type="note" />,
+    )
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Empty trash' }),
+    )
+    await waitFor(() => expect(store.items.has(note)).toBe(false))
+    expect(store.items.has(task)).toBe(true)
+  })
+})

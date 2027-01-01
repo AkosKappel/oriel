@@ -599,11 +599,15 @@ export function createStore(database: CommonPowerSyncDatabase) {
     },
 
     /**
-     * Deletes for good what went to the trash before `cutoff` (ISO time), with entries. Returns
-     * what was deleted, for `restore`. Only items this device may delete: its own, or in a space where the
+     * Deletes for good what went to the trash before `cutoff` (ISO time), with entries; only those
+     * in `ids`, when given. Returns what was deleted, for `restore`. Only items this device may delete: its own, or in a space where the
      * owner edits; the server refuses the rest anyway, and some editor's device will do them.
      */
-    async deleteTrashedBefore(cutoff: string): Promise<Snapshot> {
+    async deleteTrashedBefore(
+      cutoff: string,
+      ids?: string[],
+    ): Promise<Snapshot> {
+      const chosen = ids && new Set(ids)
       await Promise.all([items.preload(), members.preload()])
       const editable = new Set(
         members.toArray
@@ -619,18 +623,19 @@ export function createStore(database: CommonPowerSyncDatabase) {
           item.deleted_at <= cutoff &&
           (item.space_id === null || editable.has(item.space_id)),
       )
+          (!chosen || chosen.has(item.id)) &&
       // Runs on every start of home: entries load only when there is something to delete.
       if (doomed.length === 0) return { items: [], entries: [] }
-      const ids = new Set(doomed.map((item) => item.id))
+      const doomedIds = new Set(doomed.map((item) => item.id))
       await entries().preload()
       const doomedEntries = entries().toArray.filter((entry) =>
-        ids.has(entry.item_id),
+        doomedIds.has(entry.item_id),
       )
       await inTransaction(() => {
         if (doomedEntries.length > 0) {
           entries().delete(doomedEntries.map((entry) => entry.id))
         }
-        items.delete([...ids])
+        items.delete([...doomedIds])
       })
       return { items: doomed, entries: doomedEntries }
     },
