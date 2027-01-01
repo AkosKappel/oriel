@@ -30,17 +30,20 @@ if (import.meta.hot) {
   import.meta.hot.accept(() => window.location.reload())
 }
 
-const connector = new SyncConnector({
-  // Signing in claims them too, but not those of a tab that was open meanwhile, or when the page
-  // closed halfway.
-  onUnclaimed: async () => {
-    const account = currentAccount()
-    if (account) await store.claimLocalData(account)
+const connector = new SyncConnector(
+  {
+    // Signing in claims them too, but not those of a tab that was open meanwhile, or when the page
+    // closed halfway.
+    onUnclaimed: async () => {
+      const account = currentAccount()
+      if (account) await store.claimLocalData(account)
+    },
+    onRejected: (count) => toast(m.changes_rejected({ count })),
+    // Keep the data and the owner: signing in again as the same person continues where it was.
+    onSignedOut: markNeedsSignIn,
   },
-  onRejected: (count) => toast(m.changes_rejected({ count })),
-  // Keep the data and the owner: signing in again as the same person continues where it was.
-  onSignedOut: markNeedsSignIn,
-})
+  () => currentAccount()?.userId,
+)
 
 /** Connects the database to the sync service for the remembered account. */
 export function startSync() {

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { auth } from '#/server/auth'
+import { deviceSession } from '#/server/device-session'
 import { createRateLimit, tooManyRequests } from '#/server/rate-limit'
 import { applyUpload, uploadSchema } from '#/server/upload'
 
@@ -14,7 +14,7 @@ export const Route = createFileRoute('/api/sync/upload')({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const session = await auth.api.getSession({ headers: request.headers })
+        const session = await deviceSession(request)
         if (!session) {
           return Response.json({ error: 'Not signed in' }, { status: 401 })
         }

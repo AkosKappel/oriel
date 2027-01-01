@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { env } from '#/env'
-import { auth } from '#/server/auth'
+import { deviceSession } from '#/server/device-session'
 import { createRateLimit, tooManyRequests } from '#/server/rate-limit'
 import { loadSigningKey, signSyncToken } from '#/server/sync-token'
 
@@ -22,7 +22,7 @@ export const Route = createFileRoute('/api/sync/token')({
             { status: 503 },
           )
         }
-        const session = await auth.api.getSession({ headers: request.headers })
+        const session = await deviceSession(request)
         if (!session) {
           return Response.json({ error: 'Not signed in' }, { status: 401 })
         }

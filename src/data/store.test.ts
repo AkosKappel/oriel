@@ -490,11 +490,14 @@ describe('spaces', () => {
       Response.json({ rejected: [] }),
     )
     vi.stubGlobal('fetch', fetch)
-    const connector = new SyncConnector({
-      onUnclaimed: () => store.claimLocalData(owner),
-      onRejected: () => {},
-      onSignedOut: () => {},
-    })
+    const connector = new SyncConnector(
+      {
+        onUnclaimed: () => store.claimLocalData(owner),
+        onRejected: () => {},
+        onSignedOut: () => {},
+      },
+      () => 'user-1',
+    )
     try {
       await connector.uploadData(database)
       // Still queued, so sync does not replace the local rows yet.
@@ -524,11 +527,14 @@ describe('spaces', () => {
       Response.json({ rejected: [] }),
     )
     vi.stubGlobal('fetch', fetch)
-    const connector = new SyncConnector({
-      onUnclaimed: async () => {},
-      onRejected: () => {},
-      onSignedOut: () => {},
-    })
+    const connector = new SyncConnector(
+      {
+        onUnclaimed: async () => {},
+        onRejected: () => {},
+        onSignedOut: () => {},
+      },
+      () => 'user-1',
+    )
     try {
       await connector.uploadData(database)
     } finally {

@@ -1,6 +1,6 @@
 import type { AbstractPowerSyncDatabase } from '@powersync/web'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { SyncConnector, splitOperations } from './connector'
+import { accountHeader, SyncConnector, splitOperations } from './connector'
 
 const put = (id: string, text = '') => ({
   op: 'PUT',
@@ -57,12 +57,15 @@ describe('uploadData', () => {
   const connect = (
     events: Partial<ConstructorParameters<typeof SyncConnector>[0]> = {},
   ) =>
-    new SyncConnector({
-      onUnclaimed: async () => {},
-      onRejected() {},
-      onSignedOut() {},
-      ...events,
-    })
+    new SyncConnector(
+      {
+        onUnclaimed: async () => {},
+        onRejected() {},
+        onSignedOut() {},
+        ...events,
+      },
+      () => 'user-1',
+    )
 
   it('sends one large transaction in several requests, then completes it', async () => {
     const { database, complete } = queue(6000)
@@ -89,6 +92,24 @@ describe('uploadData', () => {
     const connector = connect()
     await expect(connector.uploadData(database)).rejects.toThrow('503')
     expect(complete).not.toHaveBeenCalled()
+  })
+
+  it('keeps its changes while the browser is signed in as someone else', async () => {
+    const { database, complete } = queue(1)
+    const onSignedOut = vi.fn()
+    const fetched = vi.fn(async (_url: string, _init: RequestInit) =>
+      Response.json({ error: 'Not signed in' }, { status: 401 }),
+    )
+    vi.stubGlobal('fetch', fetched)
+    const connector = connect({ onSignedOut })
+
+    expect(await connector.fetchCredentials()).toBeNull()
+    expect(onSignedOut).toHaveBeenCalledOnce()
+    await expect(connector.uploadData(database)).rejects.toThrow('401')
+    expect(complete).not.toHaveBeenCalled()
+    for (const [, init] of fetched.mock.calls) {
+      expect(init.headers).toMatchObject({ [accountHeader]: 'user-1' })
+    }
   })
 
   it('has rows made without an account claimed before it lets go of them', async () => {

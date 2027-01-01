@@ -8,6 +8,12 @@ import type {
 
 type UploadResult = { rejected: unknown[] }
 
+/**
+ * Names the account whose data this device holds. The server refuses a session of another one, so
+ * its data never replaces this account's and unsent changes stay in the queue.
+ */
+export const accountHeader = 'x-oriel-user'
+
 const batchSize = 200
 
 type Operation = {
@@ -57,7 +63,7 @@ export class SyncConnector implements PowerSyncBackendConnector {
       onUnclaimed: () => Promise<unknown>
       /** The server refused some changes; the next sync replaces them with its own rows. */
       onRejected: (count: number) => void
-      /** The session is gone: sync stops until the user signs in again. */
+      /** The session is gone or another account's: sync stops until the user signs in again. */
       onSignedOut: () => void
     },
   ) {}
@@ -84,11 +90,18 @@ export class SyncConnector implements PowerSyncBackendConnector {
     const crud: CrudEntry[] = []
     let batch: CrudTransaction | null = null
     for await (const transaction of database.getCrudTransactions()) {
+    /** The remembered account on this device. */
+    private readonly userId: () => string | undefined,
       crud.push(...transaction.crud)
       batch = transaction
+  private accountHeaders() {
+    return { [accountHeader]: this.userId() ?? 'none' }
+  }
+
       if (crud.length >= batchSize) break
     }
     if (!batch) return
+      headers: this.accountHeaders(),
     if (crud.some(({ op, opData }) => op === 'PUT' && !opData?.space_id)) {
       // Queues the rows again, with their space, behind this batch.
       await this.events.onUnclaimed()
@@ -114,7 +127,7 @@ export class SyncConnector implements PowerSyncBackendConnector {
     const response = await fetch('/api/sync/upload', {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...this.accountHeaders() },
       body: JSON.stringify({ operations }),
     })
     if (response.status === 400) {
