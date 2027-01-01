@@ -92,7 +92,7 @@ export function assignedTo(items: Item[], userId?: string) {
 export const views = ['snoozed', 'archive', 'trash'] as const
 export type View = (typeof views)[number]
 
-/** Days an item stays in the trash before devices delete it for good. */
+/** Days an item stays in the trash before it is deleted for good. */
 export const trashDays = 30
 
 const isSnoozed = (item: Item, today: string) =>

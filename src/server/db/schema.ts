@@ -197,7 +197,7 @@ export const items = pgTable(
     // A JSON array of label texts, as the client stores it; null for none.
     labels: text(),
     archivedAt: timestamp({ withTimezone: true }),
-    // In the trash since then; devices delete it for good after 30 days.
+    // In the trash since then; deleted for good after 30 days (`purgeOldTrash`).
     deletedAt: timestamp({ withTimezone: true }),
     deletedBy: text().references(() => user.id, { onDelete: 'set null' }),
     ...timestamps,

@@ -30,7 +30,7 @@ import {
   views,
 } from '#/data/organize'
 import type { Item, ItemType, TaskStatus } from '#/data/schema'
-import { useAccount } from '#/lib/account'
+import { currentAccount, useAccount } from '#/lib/account'
 import { formatDay, greeting } from '#/lib/dates'
 import { refreshNotificationZone } from '#/lib/notification-zone'
 import { useOnline } from '#/lib/online'
@@ -415,9 +415,14 @@ function useRememberDevice() {
   }, [])
 }
 
-/** Deletes what has been in the trash for longer than it promises to keep it, once per visit. */
+/**
+ * Deletes what has been in the trash for longer than it promises to keep it, once per visit.
+ * With an account the server does it (`purgeOldTrash`): this device may not know yet that
+ * something was restored on another one.
+ */
 function usePurgeOldTrash() {
   useEffect(() => {
+    if (currentAccount()) return
     const cutoff = new Date(Date.now() - trashDays * 86_400_000).toISOString()
     store.deleteTrashedBefore(cutoff).catch((error: unknown) => {
       reportError('Could not empty old trash', error)
