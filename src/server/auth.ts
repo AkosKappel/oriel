@@ -5,12 +5,24 @@ import { APIError } from 'better-auth/api'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
 import { eq } from 'drizzle-orm'
 import { env } from '#/env'
+import { m } from '#/paraglide/messages.js'
 import { db } from '#/server/db'
 import * as schema from '#/server/db/schema'
 import { spaceMember } from '#/server/db/schema'
 import { sendPasswordResetEmail, sendVerificationEmail } from '#/server/email'
 import { releaseSpaces, SharingError } from '#/server/sharing'
 import { ensurePersonalSpace } from '#/server/spaces'
+
+// Names appear in the emails that invite others. The forms have the same limit.
+const nameLength = 100
+
+function checkName(name: unknown) {
+  if (typeof name === 'string' && name.length > nameLength) {
+    throw new APIError('BAD_REQUEST', {
+      message: m.err_account_name_long({ max: nameLength }),
+    })
+  }
+}
 
 export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
@@ -74,12 +86,14 @@ export const auth = betterAuth({
     user: {
       create: {
         // A failure here does not block sign-up: `getAccount` creates the space as well.
+        before: async (user) => checkName(user.name),
         after: async (user) => {
           await ensurePersonalSpace(user.id)
         },
       },
       update: {
         // Memberships carry a copy of the name (the user table never syncs), so a new name has
+        before: async (user) => checkName(user.name),
         // to reach every space the user is in.
         after: async (user) => {
           await db

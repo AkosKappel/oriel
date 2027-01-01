@@ -2,6 +2,7 @@
   "err_sign_in_first": "Najprv sa prihlás.",
   "err_not_shared": "Táto položka s tebou nie je zdieľaná.",
   "err_push_off": "Na tomto serveri sú upozornenia vypnuté.",
+  "err_account_name_long": "Meno môže mať najviac {max} znakov.",
   "err_space_name": "Pridaj názov",
   "err_email": "Skontroluj e-mailovú adresu",
   "err_owner_only": "Toto môže urobiť len vlastník tohto priestoru.",

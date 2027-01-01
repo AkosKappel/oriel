@@ -2,6 +2,7 @@
   "err_sign_in_first": "Sign in first.",
   "err_not_shared": "This item is not shared with you.",
   "err_push_off": "Notifications are off on this server.",
+  "err_account_name_long": "Keep your name to {max} characters or fewer.",
   "err_space_name": "Add a name",
   "err_email": "Check the email address",
   "err_owner_only": "Only an owner of this space can do that.",

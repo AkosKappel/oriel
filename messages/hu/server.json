@@ -2,6 +2,7 @@
   "err_sign_in_first": "Előbb jelentkezz be.",
   "err_not_shared": "Ez az elem nincs megosztva veled.",
   "err_push_off": "Ezen a szerveren ki vannak kapcsolva az értesítések.",
+  "err_account_name_long": "A neved legfeljebb {max} karakter lehet.",
   "err_space_name": "Adj meg nevet",
   "err_email": "Ellenőrizd az e-mail-címet",
   "err_owner_only": "Ezt csak a tér egyik tulajdonosa teheti meg.",

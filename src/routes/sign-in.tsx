@@ -178,6 +178,7 @@ function SignIn() {
             label={m.signin_name()}
             name="name"
             autoComplete="name"
+            maxLength={100}
             isRequired
           />
         )}
