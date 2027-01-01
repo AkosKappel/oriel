@@ -1,5 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { getIP } from 'better-auth/api'
 import { z } from 'zod'
+import { auth } from '#/server/auth'
 import { createRateLimit } from '#/server/rate-limit'
 import { maskTokens } from '#/server/request-log'
 
@@ -11,7 +13,8 @@ const reportSchema = z.object({
   path: z.string().max(500).transform(maskTokens),
 })
 
-// Anyone can call this, signed in or not, so it is limited per address and only ever logs.
+// Anyone can call this, signed in or not, so it is limited per address (an IPv6 visitor
+// per /64 network, as `getIP` returns it) and only ever logs.
 const reportLimit = createRateLimit({ windowMs: 60_000, max: 10 })
 
 /**
@@ -22,9 +25,7 @@ export const Route = createFileRoute('/api/client-error')({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const address =
-          request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
-          'unknown'
+        const address = getIP(request, auth.options) ?? 'unknown'
         if (!reportLimit(address).allowed) {
           return new Response(null, { status: 204 })
         }

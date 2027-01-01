@@ -86,7 +86,7 @@ Run `check`, `typecheck`, `test` and `build` before committing; CI runs the same
 
 - Production pages get a CSP with a per-request nonce (`getRouter` in `src/router.tsx`, header from the root route's `headers`, policy in `src/lib/security-headers.ts`); Nitro route rules add the other headers to every response. Inline scripts must carry the router's nonce: use `ScriptOnce`, never `dangerouslySetInnerHTML`. New external origins need a `connect-src` entry.
 - Zod runs jitless in the browser, because the CSP forbids eval.
-- Rate limits: Better Auth's (always on, per IP from `X-Forwarded-For`) for auth routes; `createRateLimit` (`src/server/rate-limit.ts`, in memory, per user) for sync endpoints. Both reset on restart.
+- Rate limits: Better Auth's (always on, per IP from `X-Forwarded-For`, which nginx sets to the visitor's address alone; IPv6 per /64 network) for auth routes, and the same address (`getIP`) for error reports; `createRateLimit` (`src/server/rate-limit.ts`, in memory, per user) for sync endpoints. Both reset on restart.
 
 ## Image
 

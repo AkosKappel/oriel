@@ -52,9 +52,10 @@ export const auth = betterAuth({
     },
   },
   // Always on: Better Auth's default enables it only when NODE_ENV is `production`, which the
-  // server does not set by itself. Per client IP from `X-Forwarded-For`, which the Cloudflare
-  // Tunnel sets and overwrites; in memory, so limits reset on restart. Stricter than the default
-  // for guessing passwords (3 per 10 seconds).
+  // server does not set by itself. Per client IP from `X-Forwarded-For`, where nginx puts
+  // only the visitor's address (deploy/nginx/default.conf), and per /64 network for IPv6, Better
+  // Auth's default; in memory, so limits reset on restart. Stricter than the default for guessing
+  // passwords (3 per 10 seconds).
   rateLimit: {
     enabled: true,
     customRules: {
@@ -85,15 +86,15 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        // A failure here does not block sign-up: `getAccount` creates the space as well.
         before: async (user) => checkName(user.name),
+        // A failure here does not block sign-up: `getAccount` creates the space as well.
         after: async (user) => {
           await ensurePersonalSpace(user.id)
         },
       },
       update: {
-        // Memberships carry a copy of the name (the user table never syncs), so a new name has
         before: async (user) => checkName(user.name),
+        // Memberships carry a copy of the name (the user table never syncs), so a new name has
         // to reach every space the user is in.
         after: async (user) => {
           await db
