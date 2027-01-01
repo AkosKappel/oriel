@@ -746,4 +746,35 @@ describe.skipIf(!process.env.DATABASE_URL)('applyUpload', async () => {
     expect(entry).toMatchObject({ spaceId: shared, text: 'Oat milk' })
     await db.delete(space).where(eq(space.id, shared))
   })
+
+  it('keeps what was restored elsewhere when a device empties its trash', async () => {
+    const list = put('items', itemRow(aliceSpace, { type: 'list' }))
+    const milk = put('entries', entryRow(list.id, aliceSpace))
+    await applyUpload(alice, [list, milk])
+    const fromTrash = { from_trash: true }
+    const emptied: Operation[] = [
+      { op: 'DELETE', table: 'entries', id: milk.id, data: fromTrash },
+      { op: 'DELETE', table: 'items', id: list.id, data: fromTrash },
+    ]
+    const remaining = async () =>
+      (await db.select().from(entries).where(eq(entries.itemId, list.id)))
+        .length
+
+    // Not in the trash on the server: restored there since this device last synced.
+    expect((await applyUpload(alice, emptied)).rejected).toEqual([
+      { op: 'DELETE', table: 'items', id: list.id, reason: 'restored' },
+    ])
+    expect(await findItem(list.id)).toBeDefined()
+    expect(await remaining()).toBe(1)
+
+    const trash: Operation = {
+      op: 'PATCH',
+      table: 'items',
+      id: list.id,
+      data: { deleted_at: now },
+    }
+    expect((await applyUpload(alice, [trash, ...emptied])).rejected).toEqual([])
+    expect(await findItem(list.id)).toBeUndefined()
+    expect(await remaining()).toBe(0)
+  })
 })

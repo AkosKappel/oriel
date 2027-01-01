@@ -47,7 +47,7 @@ export const uploadSchema = z.object({
 
 export type Operation = z.infer<typeof operationSchema>
 export type Rejection = Pick<Operation, 'op' | 'table' | 'id'> & {
-  reason: 'forbidden' | 'invalid'
+  reason: 'forbidden' | 'invalid' | 'restored'
 }
 
 const date = z.iso.datetime().transform((value) => new Date(value))
@@ -184,6 +184,9 @@ class Rejected extends Error {
 
 /** Unowned rows exist only on a device without an account; the claim re-sends them with a space. */
 const isUnowned = (data: Operation['data']) => data?.space_id == null
+
+/** A device deleted the row for good from its trash (`fromTrash` in src/data/connector.ts). */
+const isFromTrash = (data: Operation['data']) => data?.from_trash === true
 
 /** Postgres text cannot hold NUL characters (pasted or shared text may), so they are dropped. */
 const withoutNul = (data: Operation['data']) =>
@@ -470,6 +473,10 @@ async function applyOperation(
     await requireEditor(existing.spaceId)
 
     if (op === 'DELETE') {
+      // Restored on another device meanwhile: the next sync brings it back to this one.
+      if (isFromTrash(data) && !existing.deletedAt) {
+        throw new Rejected('restored')
+      }
       await tx.delete(items).where(eq(items.id, id))
       return 'applied'
     }
@@ -548,6 +555,14 @@ async function applyOperation(
   await requireEditor(existing.spaceId)
 
   if (op === 'DELETE') {
+    if (isFromTrash(data)) {
+      // Goes with its list only when that is still in the trash; the list's own DELETE reports it.
+      const [list] = await tx
+        .select({ deletedAt: items.deletedAt })
+        .from(items)
+        .where(eq(items.id, existing.itemId))
+      if (!list?.deletedAt) return 'skipped'
+    }
     await tx.delete(entries).where(eq(entries.id, id))
     return 'applied'
   }

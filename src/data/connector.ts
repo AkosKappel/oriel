@@ -49,6 +49,30 @@ export function splitOperations(operations: Operation[]) {
 }
 
 /**
+ * The ids of what one transaction deleted for good from the trash: items and their entries. The
+ * server keeps those whose item was restored on another device meanwhile. Undo right after creating
+ * an item deletes it too, without the trash, and is not among them.
+ */
+function fromTrash(crud: CrudEntry[]) {
+  const deletes = crud.filter(({ op }) => op === 'DELETE')
+  const items = new Set(
+    deletes
+      .filter((entry) => entry.table === 'items')
+      .filter((entry) => entry.previousValues?.deleted_at)
+      .map((entry) => entry.id),
+  )
+  return new Set(
+    deletes
+      .filter((entry) =>
+        items.has(
+          entry.table === 'items' ? entry.id : entry.previousValues?.item_id,
+        ),
+      )
+      .map((entry) => entry.clientId),
+  )
+}
+
+/**
  * Connects PowerSync to Oriel's server: credentials come from `/api/sync/token`, local changes go
  * to `/api/sync/upload`. Throwing keeps a batch in the queue for PowerSync to retry; completing
  * it removes it.
@@ -66,11 +90,18 @@ export class SyncConnector implements PowerSyncBackendConnector {
       /** The session is gone or another account's: sync stops until the user signs in again. */
       onSignedOut: () => void
     },
+    /** The remembered account on this device. */
+    private readonly userId: () => string | undefined,
   ) {}
+
+  private accountHeaders() {
+    return { [accountHeader]: this.userId() ?? 'none' }
+  }
 
   async fetchCredentials(): Promise<PowerSyncCredentials | null> {
     const response = await fetch('/api/sync/token', {
       credentials: 'same-origin',
+      headers: this.accountHeaders(),
     })
     if (response.status === 401) {
       this.events.onSignedOut()
@@ -88,30 +119,25 @@ export class SyncConnector implements PowerSyncBackendConnector {
     // Whole transactions only: a move is a DELETE and a PUT in one transaction, and the server
     // keeps the row only when it sees both in one batch.
     const crud: CrudEntry[] = []
+    const trashed = new Set<number>()
     let batch: CrudTransaction | null = null
     for await (const transaction of database.getCrudTransactions()) {
-    /** The remembered account on this device. */
-    private readonly userId: () => string | undefined,
       crud.push(...transaction.crud)
+      for (const clientId of fromTrash(transaction.crud)) trashed.add(clientId)
       batch = transaction
-  private accountHeaders() {
-    return { [accountHeader]: this.userId() ?? 'none' }
-  }
-
       if (crud.length >= batchSize) break
     }
     if (!batch) return
-      headers: this.accountHeaders(),
     if (crud.some(({ op, opData }) => op === 'PUT' && !opData?.space_id)) {
       // Queues the rows again, with their space, behind this batch.
       await this.events.onUnclaimed()
     }
 
-    const operations = crud.map(({ op, table, id, opData }) => ({
+    const operations = crud.map(({ clientId, op, table, id, opData }) => ({
       op,
       table,
       id,
-      data: opData ?? null,
+      data: trashed.has(clientId) ? { from_trash: true } : (opData ?? null),
     }))
     // When a later request fails, all of them are sent again; the server applies them just the same.
     let rejected = 0

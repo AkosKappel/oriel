@@ -840,6 +840,61 @@ describe('archive and trash', () => {
   })
 })
 
+  it('tells the server which deletions came from the trash', async () => {
+    const { SyncConnector } = await import('./connector')
+    store.setOwner({ userId: 'user-1', spaceId: 'space-1' })
+    await database.execute(
+      `INSERT INTO space_member (id, space_id, user_id, role, member_name)
+       VALUES ('a', 'space-1', 'user-1', 'owner', 'Me')`,
+    )
+    const trashed = await store.createItem({
+      type: 'list',
+      title: 'Old list',
+      entries: ['Milk'],
+    })
+    await store.trashItem(trashed)
+    const undone = await store.createItem({
+      type: 'list',
+      title: 'Undone at once',
+      entries: ['Eggs'],
+    })
+    await store.deleteItem(undone)
+    await store.deleteTrashedBefore(new Date().toISOString())
+
+    const fetch = vi.fn(async (_url: string, _init: RequestInit) =>
+      Response.json({ rejected: [] }),
+    )
+    vi.stubGlobal('fetch', fetch)
+    try {
+      await new SyncConnector(
+        {
+          onUnclaimed: async () => {},
+          onRejected: () => {},
+          onSignedOut: () => {},
+        },
+        () => 'user-1',
+      ).uploadData(database)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+
+    const { operations } = JSON.parse(String(fetch.mock.calls[0][1].body))
+    const deletes = operations.filter(
+      ({ op }: { op: string }) => op === 'DELETE',
+    )
+    expect(
+      deletes.map(({ table, data }: { table: string; data: unknown }) => [
+        table,
+        data,
+      ]),
+    ).toEqual([
+      ['entries', null],
+      ['items', null],
+      ['entries', { from_trash: true }],
+      ['items', { from_trash: true }],
+    ])
+  })
+
 describe('import', () => {
   it('adds exported items with new ids into the owner space, once', async () => {
     const { parseExport, toJson } = await import('./export')

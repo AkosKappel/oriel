@@ -39,7 +39,11 @@ const items = new Table(
     created_at: column.text,
     updated_at: column.text,
   },
-  { indexes: { created: ['created_at'], space: ['space_id'] } },
+  {
+    indexes: { created: ['created_at'], space: ['space_id'] },
+    // The upload tells a deletion from the trash by it (`fromTrash` in connector.ts).
+    trackPrevious: { columns: ['deleted_at'] },
+  },
 )
 
 const entries = new Table(
@@ -53,7 +57,11 @@ const entries = new Table(
     created_at: column.text,
     updated_at: column.text,
   },
-  { indexes: { item: ['item_id'] } },
+  {
+    indexes: { item: ['item_id'] },
+    // The list a deleted entry was in, for the same.
+    trackPrevious: { columns: ['item_id'] },
+  },
 )
 
 // Spaces and memberships arrive from the server only; the app never writes them locally (sharing
