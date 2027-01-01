@@ -5,8 +5,10 @@ const sentKey = 'oriel.notification-device'
 export const currentZone = () =>
   Intl.DateTimeFormat().resolvedOptions().timeZone
 
-// What the server was last told: the time zone and the language.
-const deviceState = (zone: string) => `${zone} ${getLocale()}`
+// What the server was last told: the time zone and the language. With the day, so a device also
+// tells the server once a day which session it uses now.
+const deviceState = (zone: string) =>
+  `${zone} ${getLocale()} ${new Date().toDateString()}`
 
 /** Remembers what the server has, so a device that has not changed sends nothing. */
 export function rememberZone(zone: string) {
@@ -18,13 +20,13 @@ export function rememberZone(zone: string) {
 }
 
 /**
- * Keeps notifications in step with the device: after travel or a change of language, tells the
- * server. Only for a device with notifications on; best effort.
+ * Keeps notifications in step with the device: after travel, a change of language or a new session
+ * (`force`), tells the server. Only for a device with notifications on; best effort.
  */
-export async function refreshNotificationZone() {
+export async function refreshNotificationZone(force = false) {
   try {
     const zone = currentZone()
-    if (localStorage.getItem(sentKey) === deviceState(zone)) return
+    if (!force && localStorage.getItem(sentKey) === deviceState(zone)) return
     const registration = await navigator.serviceWorker?.getRegistration()
     const subscription = await registration?.pushManager?.getSubscription()
     if (!subscription) return

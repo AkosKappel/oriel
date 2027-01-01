@@ -60,6 +60,7 @@ export const saveSubscription = createServerFn({ method: 'POST' })
     }
     const values = {
       userId: context.userId,
+      sessionId: context.sessionId,
       endpoint: data.endpoint,
       p256dh: data.keys.p256dh,
       auth: data.keys.auth,
@@ -70,7 +71,7 @@ export const saveSubscription = createServerFn({ method: 'POST' })
       changes: data.changes,
     }
     // Changes and due times count from when they are turned on, so what came before is not sent; changing
-    // the other setting leaves pending changes alone.
+    // the other setting leaves pending changes alone. They count from now after the session ended too.
     await db
       .insert(pushSubscription)
       .values(values)
@@ -78,8 +79,8 @@ export const saveSubscription = createServerFn({ method: 'POST' })
         target: pushSubscription.endpoint,
         set: {
           ...values,
-          changesSince: sql`case when ${pushSubscription.changes} then ${pushSubscription.changesSince} else now() end`,
-          timedSince: sql`case when ${pushSubscription.reminders} then ${pushSubscription.timedSince} else now() end`,
+          changesSince: sql`case when ${pushSubscription.changes} and ${pushSubscription.sessionId} is not null then ${pushSubscription.changesSince} else now() end`,
+          timedSince: sql`case when ${pushSubscription.reminders} and ${pushSubscription.sessionId} is not null then ${pushSubscription.timedSince} else now() end`,
         },
       })
     await keepLatestDevices(context.userId)
@@ -87,7 +88,8 @@ export const saveSubscription = createServerFn({ method: 'POST' })
 
 /**
  * Keeps notifications in step with the device: the morning reminder in the zone it is in now
- * (after travel), and the language it shows now.
+ * (after travel), the language it shows now, and the session it is signed in with. After a pause
+ * (its session had ended) it starts from now, not with everything missed meanwhile.
  */
 export const updateDevice = createServerFn({ method: 'POST' })
   .middleware([signedIn])
@@ -103,7 +105,13 @@ export const updateDevice = createServerFn({ method: 'POST' })
   .handler(async ({ context, data }) => {
     await db
       .update(pushSubscription)
-      .set({ timeZone: data.timeZone, locale: getLocale() })
+      .set({
+        timeZone: data.timeZone,
+        locale: getLocale(),
+        sessionId: context.sessionId,
+        changesSince: sql`case when ${pushSubscription.sessionId} is null then now() else ${pushSubscription.changesSince} end`,
+        timedSince: sql`case when ${pushSubscription.sessionId} is null then now() else ${pushSubscription.timedSince} end`,
+      })
       .where(
         and(
           eq(pushSubscription.userId, context.userId),

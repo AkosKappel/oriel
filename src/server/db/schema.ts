@@ -303,6 +303,9 @@ export const pushSubscription = pgTable(
     userId: text()
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
+    // The sign-in of the device. Null once that session ended, wherever it was ended: nothing is
+    // sent until the device is signed in again and says so (`updateDevice`).
+    sessionId: text().references(() => session.id, { onDelete: 'set null' }),
     endpoint: text().notNull().unique(),
     p256dh: text().notNull(),
     auth: text().notNull(),
@@ -321,5 +324,5 @@ export const pushSubscription = pgTable(
     changesSince: timestamp({ withTimezone: true }).defaultNow().notNull(),
     ...timestamps,
   },
-  (t) => [index().on(t.userId)],
+  (t) => [index().on(t.userId), index().on(t.sessionId)],
 )

@@ -131,7 +131,9 @@ describe.skipIf(!process.env.DATABASE_URL)('runNotifications', async () => {
   process.env.VAPID_PUBLIC_KEY = keys.publicKey
   process.env.VAPID_PRIVATE_KEY = keys.privateKey
   const { db } = await import('#/server/db')
-  const { items, pushSubscription, user } = await import('#/server/db/schema')
+  const { items, pushSubscription, session, user } = await import(
+    '#/server/db/schema'
+  )
   const { ensurePersonalSpace } = await import('#/server/spaces')
   const { dueTasks, keepLatestDevices, runNotifications, runTimedReminders } =
     await import('#/server/notifications')
@@ -144,6 +146,7 @@ describe.skipIf(!process.env.DATABASE_URL)('runNotifications', async () => {
   })
   let userId: string
   let spaceId: string
+  const sessionId = crypto.randomUUID()
 
   beforeAll(async () => {
     userId = `test-${crypto.randomUUID()}`
@@ -151,6 +154,12 @@ describe.skipIf(!process.env.DATABASE_URL)('runNotifications', async () => {
       .insert(user)
       .values({ id: userId, name: 'Test', email: `${userId}@example.com` })
     spaceId = await ensurePersonalSpace(userId)
+    await db.insert(session).values({
+      id: sessionId,
+      userId,
+      token: crypto.randomUUID(),
+      expiresAt: new Date(Date.now() + 86_400_000),
+    })
   })
 
   afterAll(async () => {
@@ -220,6 +229,7 @@ describe.skipIf(!process.env.DATABASE_URL)('runNotifications', async () => {
       p256dh: device.getPublicKey().toString('base64url'),
       auth: randomBytes(16).toString('base64url'),
       timeZone: 'Europe/Bratislava',
+      sessionId,
     })
 
     // 06:00 in Bratislava: too early.
@@ -277,6 +287,7 @@ describe.skipIf(!process.env.DATABASE_URL)('runNotifications', async () => {
       auth: 'auth',
       timeZone,
       timedSince: new Date('2026-12-01T12:00:00Z'),
+      sessionId,
       ...overrides,
     })
     await db.delete(pushSubscription).where(eq(pushSubscription.userId, userId))
@@ -317,6 +328,35 @@ describe.skipIf(!process.env.DATABASE_URL)('runNotifications', async () => {
     await db.delete(pushSubscription).where(eq(pushSubscription.userId, userId))
   })
 
+  it('sends nothing to a device once its session has ended', async () => {
+    const { signOutDevice } = await import('#/server/sessions')
+    const ended = crypto.randomUUID()
+    await db.insert(session).values({
+      id: ended,
+      userId,
+      token: crypto.randomUUID(),
+      expiresAt: new Date(Date.now() + 86_400_000),
+    })
+    await db.insert(pushSubscription).values({
+      userId,
+      endpoint: `https://push.example.com/${crypto.randomUUID()}`,
+      p256dh: 'key',
+      auth: 'auth',
+      timeZone: 'UTC',
+      changes: true,
+      timedSince: new Date('2026-12-01T12:00:00Z'),
+      sessionId: ended,
+    })
+    send.mockClear()
+
+    await signOutDevice(userId, ended)
+    await runNotifications(new Date('2026-12-01T12:00:00Z'))
+    await runTimedReminders(new Date('2026-12-01T19:00:00Z'))
+
+    expect(send).not.toHaveBeenCalled()
+    await db.delete(pushSubscription).where(eq(pushSubscription.userId, userId))
+  })
+
   it('gathers what other members added or checked off since the last notice', async () => {
     const { applyUpload } = await import('#/server/upload')
     const { createSharedSpace } = await import('#/server/sharing')
@@ -341,6 +381,7 @@ describe.skipIf(!process.env.DATABASE_URL)('runNotifications', async () => {
       reminders: false,
       changes: true,
       changesSince: new Date(Date.now() - 60_000),
+      sessionId,
     })
     const now = new Date().toISOString()
     const row = (data: Record<string, unknown>) => ({

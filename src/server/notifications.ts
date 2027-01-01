@@ -40,6 +40,7 @@ import {
 //   changes           what other members added or checked off, gathered into one notification
 //   at a task's time  each open task with a due time, when the device's clock reaches it
 // Run from the server entry (src/server.ts): due times every minute, the rest every five.
+// A device whose session ended (`sessionId` is null) gets nothing until it is signed in again.
 // `remindedOn`, `changesSince` and `timedSince` record what went out, so restarts never send twice.
 const morning = 8
 // Changes wait until they are this old, so someone adding a few things is one notification.
@@ -187,7 +188,10 @@ function notificationJob(work: (now: Date) => Promise<void>) {
 }
 
 export const runNotifications = notificationJob(async (now) => {
-  const subscriptions = await db.select().from(pushSubscription)
+  const subscriptions = await db
+    .select()
+    .from(pushSubscription)
+    .where(isNotNull(pushSubscription.sessionId))
   for (const subscription of subscriptions) {
     if (subscription.changes) await noticeChanges(subscription, now)
     if (!subscription.reminders) continue
@@ -216,7 +220,12 @@ export const runTimedReminders = notificationJob(async (now) => {
   const subscriptions = await db
     .select()
     .from(pushSubscription)
-    .where(eq(pushSubscription.reminders, true))
+    .where(
+      and(
+        eq(pushSubscription.reminders, true),
+        isNotNull(pushSubscription.sessionId),
+      ),
+    )
   for (const subscription of subscriptions) {
     const since = localClock(subscription.timedSince, subscription.timeZone)
     const until = localClock(now, subscription.timeZone)

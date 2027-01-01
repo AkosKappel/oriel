@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { Owner } from '#/data/schema'
+import { refreshNotificationZone } from '#/lib/notification-zone'
 import { m } from '#/paraglide/messages.js'
 import { getAccount } from '#/server/account'
 
@@ -144,6 +145,7 @@ export async function completeSignIn() {
     throw new DifferentAccountError()
   }
   write(account)
+  void refreshNotificationZone(true)
   const { store, startSync } = await loadClient()
   const claimed = await store.claimLocalData(account)
   startSync()
@@ -171,7 +173,10 @@ export async function changePassword(
     newPassword,
     revokeOtherSessions: true,
   })
-  if (!error) return null
+  if (!error) {
+    void refreshNotificationZone(true)
+    return null
+  }
   return error.code === 'INVALID_PASSWORD'
     ? m.account_wrong_password()
     : authErrorMessage(error, m.account_password_failed())
