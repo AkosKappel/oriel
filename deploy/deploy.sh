@@ -15,7 +15,6 @@ repo=AkosKappel/oriel
 image=ghcr.io/akoskappel/oriel
 url=$(grep '^BETTER_AUTH_URL=' .env | cut -d= -f2-)
 backup_dir=$(grep '^BACKUP_DIR=' .env | cut -d= -f2-)
-previous=$(grep '^IMAGE_TAG=' .env | cut -d= -f2-)
 
 if [[ $# -ge 1 ]]; then
   tag=$1
@@ -26,17 +25,25 @@ else
   tag="sha-${sha:0:7}"
 fi
 
-if [[ "$tag" == "$previous" ]]; then
+# The container decides what is running: .env already names the new tag when a deploy fails.
+# One that is up but failed the smoke test is deployed again too.
+container=$(docker inspect -f '{{.Config.Image}} {{.State.Health.Status}}' oriel-prod-app 2>/dev/null || true)
+if [[ "$container" == "$image:$tag healthy" && "$(tail -n 1 deploys.log 2>/dev/null)" != *" failed" ]]; then
   echo "Already running $tag"
   exit 0
 fi
+running=${container%% *}
+running=${running##*:}
+# The last version that deployed well, other than this one.
+previous=$(awk -v tag="$tag" '$NF == "ok" && $(NF - 1) != tag { last = $(NF - 1) } END { print last }' deploys.log 2>/dev/null || true)
 docker manifest inspect "$image:$tag" >/dev/null ||
   { echo "Image $image:$tag not found on GHCR" >&2; exit 1; }
 
-echo "Deploying $tag (running: $previous)"
+echo "Deploying $tag (running: ${running:-none})"
 
-# A dump right before the migrations, kept with the nightly ones (14 days).
-dump="$backup_dir/oriel-$(date +%F)-before-$tag.dump"
+# A dump right before the migrations, kept with the nightly ones (14 days). The time in the name
+# keeps a second attempt from replacing the dump of the first.
+dump="$backup_dir/oriel-$(date +%F-%H%M%S)-before-$tag.dump"
 docker compose exec -T db pg_dump -U oriel -d oriel --format=custom >"$dump.part"
 mv "$dump.part" "$dump"
 echo "Database saved to $dump ($(du -h "$dump" | cut -f1))"
@@ -58,11 +65,13 @@ result=failed
 if [[ "$state" == "healthy" ]] && node smoke.ts "$url"; then
   result=ok
 fi
-echo "$(date -Iseconds) $previous -> $tag $result" >>deploys.log
+echo "$(date -Iseconds) ${running:-none} -> $tag $result" >>deploys.log
 
 if [[ "$result" != ok ]]; then
   echo "Deploy of $tag failed. Logs: docker compose logs migrate powersync-setup app powersync" >&2
-  echo "Back to the previous version (same database schema only): ./deploy.sh $previous" >&2
+  if [[ -n "$previous" ]]; then
+    echo "Back to the previous version (same database schema only): ./deploy.sh $previous" >&2
+  fi
   echo "Data as it was before: see the restore command in operations.md, with $dump" >&2
   exit 1
 fi

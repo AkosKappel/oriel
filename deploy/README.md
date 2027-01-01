@@ -62,7 +62,8 @@ It finds the commit of the latest green CI run (`gh`), checks that the image exi
 database next to the nightly backups, sets `IMAGE_TAG`, pulls, starts (migrations and the
 PowerSync roles first), waits for the health check and runs the smoke test (`smoke.ts`: health,
 security headers, the sync token endpoint, the sync service through nginx, the 404 page). It
-creates nothing. Each deploy is appended to `deploys.log`. `./deploy.sh sha-1234567` deploys a
+creates nothing. Each deploy is appended to `deploys.log`. Running it again after a failed deploy
+deploys again. `./deploy.sh sha-1234567` deploys a
 given tag, which is also how to go back; migrations only move forward, so go back only to a
 version with the same schema, or restore the dump the script made.
 
