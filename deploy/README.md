@@ -70,7 +70,8 @@ version with the same schema, or restore the dump the script made.
 When a file in this `deploy/` folder, `powersync/` or `scripts/powersync-roles.sql` changed,
 copy it to the deploy folder before running the script. After a change to `nginx/default.conf`:
 `docker compose exec nginx nginx -s reload`. After a change to the sync config:
-`docker compose restart powersync`.
+`docker compose restart powersync`. A change to `compose.yaml` takes effect with the next
+`docker compose up -d`, which the script runs.
 
 After the first deploy, check `docker compose logs app` for Better Auth's warning that it "could
 not determine a client IP": without the visitor's address from the tunnel, rate limits fall back
@@ -89,6 +90,21 @@ rm maintenance/on      # off
 ```
 
 The same page shows by itself while the app restarts during a deploy.
+
+## When sync has been down for long
+
+PostgreSQL keeps the changes PowerSync has not read yet (its replication slot), at most 2 GB
+(`max_slot_wal_keep_size` in `compose.yaml`), so a stopped sync service cannot fill the disk. Past
+that the slot is lost: PowerSync stops with error `PSYNC_S1146` ("Replication slot ... was
+invalidated") and devices receive nothing new. No data is lost: uploads still reach the database,
+and each device keeps its own copy. Find the lost slot, drop it and restart the service, which then
+replicates from the start; devices sync again by themselves.
+
+```bash
+docker compose exec db psql -U oriel -c "SELECT slot_name, wal_status FROM pg_replication_slots"
+docker compose exec db psql -U oriel -c "SELECT pg_drop_replication_slot('powersync_1_xxxx')"
+docker compose restart powersync
+```
 
 ## Backups
 

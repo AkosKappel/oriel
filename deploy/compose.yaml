@@ -14,7 +14,9 @@ services:
     container_name: oriel-prod-db
     restart: unless-stopped
     # Logical replication is what the PowerSync Service reads changes from.
-    command: ["postgres", "-c", "wal_level=logical"]
+    # The cap keeps the WAL saved for it from filling the disk while it is stopped (deploy/README.md,
+    # "When sync has been down for long").
+    command: postgres -c wal_level=logical -c max_slot_wal_keep_size=2GB
     deploy:
       resources:
         limits:
